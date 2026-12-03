@@ -49,7 +49,6 @@
       border-radius: 9999px;
     }
 
-    /* Tampilan video layar tengah lebih polos & penuh */
     .tiktok-clean-frame {
       width: 100%;
       height: 100%;
@@ -61,7 +60,6 @@
 </head>
 
 <body class="bg-surface-950 text-slate-100 font-sans antialiased w-screen h-screen overflow-hidden p-2">
-  <!-- 3 Layar Sama Rata & Presisi -->
   <main class="w-full h-full grid grid-cols-1 md:grid-cols-3 gap-2">
     <!-- ==================== LAYAR KIRI ==================== -->
     <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
@@ -124,20 +122,18 @@
         </div>
       </div>
 
-      <!-- Bar Progress Durasi Video -->
       <div class="w-full h-1 shrink-0 bg-surface-800 overflow-hidden">
         <div id="timer-progress-bar" class="h-full bg-gradient-to-r from-accent-cyan via-accent-emerald to-accent-pink transition-[width] duration-200 ease-linear w-0"></div>
       </div>
 
-      <!-- Area Video Polos Full -->
       <div class="relative flex-1 min-h-0 w-full bg-surface-950 flex items-center justify-center overflow-hidden">
         <div id="tiktok-player-host" class="w-full h-full flex items-center justify-center"></div>
 
-        <!-- Overlay Fallback Ringkas -->
         <div
           id="tiktok-fallback-overlay"
           class="hidden absolute inset-0 bg-surface-950/95 p-4 flex flex-col items-center justify-center text-center gap-2 z-10"
         >
+          <p id="fallback-reason-text" class="text-[11px] text-slate-400 max-w-xs"></p>
           <div class="flex items-center gap-2">
             <a
               id="fallback-open-link"
@@ -159,7 +155,6 @@
         </div>
       </div>
 
-      <!-- Kontrol Bawah Polos -->
       <div class="h-9 shrink-0 px-2 bg-surface-850 border-t border-surface-700/80 flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1">
           <button
@@ -235,7 +230,6 @@
     id="access-modal"
     class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
   >
-    <!-- Langkah 1: Kode Akses -->
     <div
       id="access-code-step"
       class="w-full max-w-xs bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3"
@@ -268,7 +262,6 @@
       </button>
     </div>
 
-    <!-- Langkah 2: Upload / Kelola Link TikTok -->
     <div
       id="tiktok-manager-step"
       class="hidden w-full max-w-md bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3 max-h-[88vh] flex flex-col"
@@ -284,12 +277,11 @@
         </button>
       </div>
 
-      <!-- Tambah 1 Link Cepat -->
       <div class="flex items-center gap-1.5 shrink-0">
         <input
           id="single-tiktok-input"
           type="text"
-          placeholder="Tempel link atau ID video TikTok..."
+          placeholder="Tempel link penuh, vt.tiktok.com, atau ID..."
           class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-xs text-white"
         />
         <button
@@ -301,7 +293,6 @@
         </button>
       </div>
 
-      <!-- Upload / Tempel Banyak Link (1 per baris) -->
       <div class="space-y-1 shrink-0">
         <label for="bulk-tiktok-textarea" class="block text-[11px] text-slate-400">
           Daftar / Upload Link (1 link per baris)
@@ -309,14 +300,13 @@
         <textarea
           id="bulk-tiktok-textarea"
           rows="5"
-          placeholder="https://www.tiktok.com/@akun/video/..."
+          placeholder="https://www.tiktok.com/@akun/video/...&#10;https://vt.tiktok.com/..."
           class="w-full p-2.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-[11px] font-mono text-slate-200 resize-y"
         ></textarea>
       </div>
 
       <p id="manager-status-msg" class="hidden text-[11px] text-accent-emerald shrink-0"></p>
 
-      <!-- Tombol Simpan & Reset -->
       <div class="flex items-center justify-between gap-2 pt-1 shrink-0">
         <button
           id="reset-default-links-btn"
@@ -379,6 +369,7 @@
     const playerState = {
       items: [],
       currentIndex: 0,
+      loadToken: 0,
       autoNext: true,
       videoDurationSec: null,
       activeDurationSec: FALLBACK_DURATION_SEC,
@@ -392,11 +383,14 @@
       ignoreNextSnapshot: false,
     };
 
+    const resolvedUrlCache = new Map();
+
     const dom = {
       queueIndicator: document.getElementById("queue-indicator"),
       openTiktokExternal: document.getElementById("open-tiktok-external"),
       playerHost: document.getElementById("tiktok-player-host"),
       fallbackOverlay: document.getElementById("tiktok-fallback-overlay"),
+      fallbackReasonText: document.getElementById("fallback-reason-text"),
       fallbackOpenLink: document.getElementById("fallback-open-link"),
       fallbackNextBtn: document.getElementById("fallback-next-btn"),
       prevBtn: document.getElementById("prev-video-btn"),
@@ -619,6 +613,106 @@
       return null;
     }
 
+    function isShortTikTokLink(input) {
+      if (typeof input !== "string") return false;
+      return /^https?:\/\/(?:www\.)?(?:vt|vm)\.tiktok\.com\//i.test(input.trim());
+    }
+
+    function buildEmbedMeta(videoId, fallbackUrl) {
+      const valid = Boolean(videoId);
+      return {
+        videoId: videoId || null,
+        valid,
+        primaryEmbedUrl: valid
+          ? `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&loop=0`
+          : "",
+        fallbackEmbedUrl: valid
+          ? `https://www.tiktok.com/embed/v2/${videoId}`
+          : "",
+        externalUrl: fallbackUrl || (valid ? `https://www.tiktok.com/video/${videoId}` : "https://www.tiktok.com"),
+      };
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function resolveShortTikTokLink(rawUrl) {
+      if (resolvedUrlCache.has(rawUrl)) {
+        return resolvedUrlCache.get(rawUrl);
+      }
+
+      const candidates = [];
+
+      // 1. Coba TikTok oEmbed API
+      try {
+        const oembedRes = await fetchWithTimeout(
+          `https://www.tiktok.com/oembed?url=${encodeURIComponent(rawUrl)}`
+        );
+        if (oembedRes.ok) {
+          const data = await oembedRes.json();
+          if (data?.embed_product_id) {
+            candidates.push(`https://www.tiktok.com/video/${data.embed_product_id}`);
+          }
+          if (typeof data?.html === "string") {
+            const idMatch = data.html.match(/\/video\/(\d{15,22})|data-video-id="(\d{15,22})"/i);
+            const foundId = idMatch?.[1] || idMatch?.[2];
+            if (foundId) candidates.push(`https://www.tiktok.com/video/${foundId}`);
+          }
+        }
+      } catch {}
+
+      // 2. Coba redirect / teks lewat proxy publik ringan bila CORS memblokir langsung
+      const proxyEndpoints = [
+        `https://api.allorigins.win/get?url=${encodeURIComponent(rawUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(rawUrl)}`,
+      ];
+
+      for (const endpoint of proxyEndpoints) {
+        try {
+          const res = await fetchWithTimeout(endpoint);
+          if (!res.ok) continue;
+
+          if (res.url && /\/video\/\d{15,22}/i.test(res.url)) {
+            candidates.push(res.url);
+          }
+
+          const contentType = res.headers.get("content-type") || "";
+          if (contentType.includes("application/json")) {
+            const json = await res.json();
+            if (json?.status?.url) candidates.push(json.status.url);
+            if (typeof json?.contents === "string") candidates.push(json.contents);
+          } else {
+            const text = await res.text();
+            if (text) candidates.push(text);
+          }
+
+          if (candidates.some((c) => extractTikTokVideoId(c))) break;
+        } catch {}
+      }
+
+      for (const candidate of candidates) {
+        const videoId = extractTikTokVideoId(candidate);
+        if (videoId) {
+          const urlMatch = String(candidate).match(/https?:\/\/(?:www\.)?tiktok\.com\/@[^/"'\s?]+\/video\/\d{15,22}[^\s"']*/i);
+          const resolved = {
+            videoId,
+            resolvedUrl: urlMatch ? urlMatch[0] : `https://www.tiktok.com/video/${videoId}`,
+          };
+          resolvedUrlCache.set(rawUrl, resolved);
+          return resolved;
+        }
+      }
+
+      return null;
+    }
+
     function buildPlaylist(rawLinks) {
       if (!Array.isArray(rawLinks)) return [];
       return rawLinks
@@ -626,25 +720,18 @@
         .filter((item) => item.length > 0)
         .map((raw, idx) => {
           const videoId = extractTikTokVideoId(raw);
-          const valid = Boolean(videoId);
+          const isShort = !videoId && isShortTikTokLink(raw);
           const externalUrl = /^https?:\/\//i.test(raw)
             ? raw
-            : valid
+            : videoId
               ? `https://www.tiktok.com/video/${videoId}`
               : "https://www.tiktok.com";
 
           return {
             index: idx,
             raw,
-            videoId,
-            valid,
-            primaryEmbedUrl: valid
-              ? `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&loop=0`
-              : "",
-            fallbackEmbedUrl: valid
-              ? `https://www.tiktok.com/embed/v2/${videoId}`
-              : "",
-            externalUrl,
+            isShort,
+            ...buildEmbedMeta(videoId, externalUrl),
           };
         });
     }
@@ -826,7 +913,8 @@
       }
     }
 
-    function showFallback(item) {
+    function showFallback(item, reason = "") {
+      dom.fallbackReasonText.textContent = reason;
       dom.fallbackOpenLink.href = item ? item.externalUrl : "https://www.tiktok.com";
       dom.fallbackOverlay.classList.remove("hidden");
 
@@ -839,36 +927,11 @@
 
     function hideFallback() {
       dom.fallbackOverlay.classList.add("hidden");
+      dom.fallbackReasonText.textContent = "";
     }
 
-    function loadVideoAtIndex(index) {
-      clearAllTimers();
-      hideFallback();
-      playerState.videoDurationSec = null;
-      playerState.activeDurationSec = FALLBACK_DURATION_SEC;
-      playerState.remainingSec = FALLBACK_DURATION_SEC;
-      playerState.hasRealDuration = false;
-      playerState.advancing = false;
-
-      const total = playerState.items.length;
-      if (total === 0) {
-        dom.queueIndicator.textContent = "0/0";
-        dom.playerHost.innerHTML = "";
-        return;
-      }
-
-      const normalizedIndex = ((index % total) + total) % total;
-      playerState.currentIndex = normalizedIndex;
-
-      const item = playerState.items[normalizedIndex];
-      dom.queueIndicator.textContent = `${normalizedIndex + 1}/${total}`;
-      dom.openTiktokExternal.href = item.externalUrl;
-
-      if (!item.valid) {
-        dom.playerHost.innerHTML = "";
-        showFallback(item);
-        return;
-      }
+    function renderValidVideoIframe(item, normalizedIndex, token) {
+      if (token !== playerState.loadToken) return;
 
       try {
         dom.playerHost.innerHTML = "";
@@ -887,6 +950,7 @@
         let triedFallbackEmbed = false;
 
         iframe.addEventListener("load", () => {
+          if (token !== playerState.loadToken) return;
           iframeLoaded = true;
           if (playerState.loadTimeoutId) {
             clearTimeout(playerState.loadTimeoutId);
@@ -902,6 +966,7 @@
         });
 
         const handleEmbedFailure = () => {
+          if (token !== playerState.loadToken) return;
           if (!triedFallbackEmbed && item.fallbackEmbedUrl) {
             triedFallbackEmbed = true;
             iframeLoaded = false;
@@ -924,6 +989,55 @@
       } catch {
         showFallback(item);
       }
+    }
+
+    async function loadVideoAtIndex(index) {
+      const token = ++playerState.loadToken;
+      clearAllTimers();
+      hideFallback();
+      playerState.currentIframe = null;
+      playerState.videoDurationSec = null;
+      playerState.activeDurationSec = FALLBACK_DURATION_SEC;
+      playerState.remainingSec = FALLBACK_DURATION_SEC;
+      playerState.hasRealDuration = false;
+      playerState.advancing = false;
+
+      const total = playerState.items.length;
+      if (total === 0) {
+        dom.queueIndicator.textContent = "0/0";
+        dom.playerHost.innerHTML = "";
+        return;
+      }
+
+      const normalizedIndex = ((index % total) + total) % total;
+      playerState.currentIndex = normalizedIndex;
+
+      const item = playerState.items[normalizedIndex];
+      dom.queueIndicator.textContent = `${normalizedIndex + 1}/${total}`;
+      dom.openTiktokExternal.href = item.externalUrl;
+
+      if (!item.valid && item.isShort) {
+        dom.playerHost.innerHTML = `<span class="text-xs text-slate-400">Memproses link pendek...</span>`;
+        const resolved = await resolveShortTikTokLink(item.raw);
+        if (token !== playerState.loadToken) return;
+
+        if (resolved?.videoId) {
+          Object.assign(item, buildEmbedMeta(resolved.videoId, resolved.resolvedUrl || item.raw));
+          dom.openTiktokExternal.href = item.externalUrl;
+        } else {
+          dom.playerHost.innerHTML = "";
+          showFallback(item, "Link pendek belum dapat diurai otomatis di browser.");
+          return;
+        }
+      }
+
+      if (!item.valid) {
+        dom.playerHost.innerHTML = "";
+        showFallback(item);
+        return;
+      }
+
+      renderValidVideoIframe(item, normalizedIndex, token);
     }
 
     function goToNextVideo() {
