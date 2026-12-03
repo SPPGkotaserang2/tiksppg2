@@ -1,733 +1,1008 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TokDrive - TikTok Video Feed & Drive Uploader</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3 Layar Otomatis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#07080c',
+              900: '#0e1017',
+              850: '#141722',
+              800: '#1a1f2e',
+              700: '#262d42',
+            },
+            accent: {
+              cyan: '#22d3ee',
+              pink: '#f43f5e',
+              emerald: '#10b981',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0e1017;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #262d42;
+      border-radius: 9999px;
     }
 
-    body {
-      background-color: #000;
-      color: #fff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100dvh;
-      overflow: hidden;
-    }
-
-    .app-container {
-      position: relative;
-      width: 100%;
-      max-width: 430px;
-      height: 100dvh;
-      background: #000;
-      overflow: hidden;
-      box-shadow: 0 0 30px rgba(255, 255, 255, 0.08);
-    }
-
-    .top-nav {
-      position: absolute;
-      top: 18px;
-      left: 0;
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      gap: 20px;
-      z-index: 20;
-      font-size: 16px;
-      font-weight: 600;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
-    }
-
-    .top-nav span {
-      color: rgba(255, 255, 255, 0.7);
-      cursor: pointer;
-      padding-bottom: 4px;
-    }
-
-    .top-nav span.active {
-      color: #fff;
-      border-bottom: 3px solid #fff;
-    }
-
-    .video-feed {
+    /* Tampilan video layar tengah lebih polos & penuh */
+    .tiktok-clean-frame {
       width: 100%;
       height: 100%;
-      overflow-y: scroll;
-      scroll-snap-type: y mandatory;
-      scrollbar-width: none;
-    }
-
-    .video-feed::-webkit-scrollbar {
-      display: none;
-    }
-
-    .video-card {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-      background: #111;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    video, iframe.drive-embed {
-      width: 100%;
-      height: 100%;
-      border: none;
-      background: #000;
-    }
-
-    video {
-      object-fit: cover;
-      cursor: pointer;
-    }
-
-    .play-overlay {
-      position: absolute;
-      font-size: 64px;
-      color: rgba(255, 255, 255, 0.8);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .video-card.paused .play-overlay {
-      opacity: 1;
-    }
-
-    .error-banner {
-      position: absolute;
-      inset: 0;
-      background: #141414;
-      display: none;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 24px;
-      gap: 10px;
-      z-index: 12;
-    }
-
-    .error-banner.show {
-      display: flex;
-    }
-
-    .error-banner a {
-      color: #25f4ee;
-      font-size: 13px;
-      text-decoration: underline;
-    }
-
-    .right-sidebar {
-      position: absolute;
-      right: 12px;
-      bottom: 85px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-      z-index: 15;
-    }
-
-    .action-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      background: none;
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      font-size: 12px;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-    }
-
-    .action-btn i {
-      font-size: 28px;
-      transition: transform 0.15s ease, color 0.15s ease;
-    }
-
-    .action-btn:active i {
-      transform: scale(1.25);
-    }
-
-    .action-btn.liked i {
-      color: #fe2c55;
-    }
-
-    .avatar-circle {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      border: 2px solid #fff;
-      background: linear-gradient(45deg, #25f4ee, #fe2c55);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      font-weight: bold;
-      font-size: 18px;
-      margin-bottom: 6px;
-    }
-
-    .disc-spin {
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #444 25%, #111 65%);
-      border: 6px solid #222;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      animation: spin 5s linear infinite;
-    }
-
-    @keyframes spin {
-      100% { transform: rotate(360deg); }
-    }
-
-    .video-info {
-      position: absolute;
-      left: 14px;
-      bottom: 76px;
-      width: 75%;
-      z-index: 15;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-    }
-
-    .video-info h4 {
-      font-size: 16px;
-      margin-bottom: 6px;
-    }
-
-    .video-info p {
-      font-size: 14px;
-      line-height: 1.35;
-      color: rgba(255, 255, 255, 0.94);
-      margin-bottom: 8px;
-    }
-
-    .music-ticker {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-    }
-
-    .bottom-nav {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 60px;
-      background: #000;
-      border-top: 1px solid rgba(255, 255, 255, 0.15);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 25;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 10px;
-      cursor: pointer;
-      background: none;
-      border: none;
-    }
-
-    .nav-item.active {
-      color: #fff;
-    }
-
-    .nav-item i {
-      font-size: 20px;
-    }
-
-    .tiktok-plus-btn {
-      position: relative;
-      width: 44px;
-      height: 30px;
-      background: #fff;
-      border-radius: 8px;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      color: #000;
-      font-size: 18px;
-      font-weight: bold;
-      cursor: pointer;
-      border: none;
-      box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55;
-    }
-
-    .upload-modal {
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.94);
-      z-index: 50;
-      display: none;
-      flex-direction: column;
-      padding: 20px;
-      justify-content: space-between;
-    }
-
-    .upload-modal.open {
-      display: flex;
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #222;
-      padding-bottom: 12px;
-    }
-
-    .modal-header h3 {
-      font-size: 17px;
-    }
-
-    .close-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      font-size: 22px;
-      cursor: pointer;
-    }
-
-    .upload-box {
-      border: 2px dashed #444;
-      border-radius: 12px;
-      padding: 20px;
-      text-align: center;
-      cursor: pointer;
-      margin: 16px 0;
-      background: #111;
-    }
-
-    .upload-box:hover {
-      border-color: #fe2c55;
-    }
-
-    #previewVideo {
-      width: 100%;
-      max-height: 220px;
-      border-radius: 8px;
-      display: none;
-      margin-top: 10px;
-      background: #000;
-    }
-
-    textarea {
-      width: 100%;
-      background: #181818;
-      border: 1px solid #333;
-      border-radius: 8px;
-      padding: 12px;
-      color: #fff;
-      font-size: 14px;
-      resize: none;
-      height: 85px;
-      margin-bottom: 12px;
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 14px;
-      border-radius: 8px;
-      border: none;
-      background: #fe2c55;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-submit:disabled {
-      background: #555;
-      cursor: not-allowed;
-    }
-
-    .status-msg {
-      text-align: center;
-      font-size: 13px;
-      margin-top: 10px;
-      color: #25f4ee;
-    }
-
-    .loader-screen {
-      position: absolute;
-      inset: 0;
-      background: #000;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      z-index: 30;
+      aspect-ratio: 9 / 16;
+      max-width: 100%;
+      max-height: 100%;
     }
   </style>
 </head>
-<body>
 
-<div class="app-container">
-  <div class="top-nav">
-    <span onclick="loadVideos()">Refresh</span>
-    <span class="active">Untuk Anda</span>
-  </div>
+<body class="bg-surface-950 text-slate-100 font-sans antialiased w-screen h-screen overflow-hidden p-2">
+  <!-- 3 Layar Sama Rata & Presisi -->
+  <main class="w-full h-full grid grid-cols-1 md:grid-cols-3 gap-2">
+    <!-- ==================== LAYAR KIRI ==================== -->
+    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+      <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-end gap-1">
+        <button
+          id="reload-left-btn"
+          type="button"
+          title="Reload"
+          class="p-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 hover:text-white transition cursor-pointer"
+        >
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <a
+          href="https://menumbg-cyan.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Buka"
+          class="p-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 hover:text-white transition"
+        >
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+      <div class="relative flex-1 min-h-0 w-full bg-surface-950">
+        <iframe
+          id="iframe-left"
+          src="https://menumbg-cyan.vercel.app/"
+          title="Layar Kiri"
+          class="w-full h-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          loading="eager"
+        ></iframe>
+      </div>
+    </section>
 
-  <div class="loader-screen" id="loaderScreen">
-    <i class="fa-solid fa-spinner fa-spin fa-2x" style="color:#fe2c55;"></i>
-    <p id="loaderText" style="font-size:14px; color:#ccc;">Memuat video dari Google Drive...</p>
-  </div>
-
-  <div class="video-feed" id="videoFeed"></div>
-
-  <div class="bottom-nav">
-    <button class="nav-item active" onclick="loadVideos()">
-      <i class="fa-solid fa-house"></i>
-      <span>Beranda</span>
-    </button>
-    <button class="nav-item" onclick="toggleMuteAll()">
-      <i class="fa-solid fa-volume-xmark" id="globalMuteIcon"></i>
-      <span id="globalMuteText">Suara Off</span>
-    </button>
-    <button class="tiktok-plus-btn" onclick="openUploadModal()" title="Upload Video ke Drive">
-      <i class="fa-solid fa-plus"></i>
-    </button>
-    <a class="nav-item" href="https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv" target="_blank" style="text-decoration:none;">
-      <i class="fa-brands fa-google-drive"></i>
-      <span>Folder Drive</span>
-    </a>
-    <button class="nav-item" onclick="openUploadModal()">
-      <i class="fa-solid fa-user"></i>
-      <span>Profil</span>
-    </button>
-  </div>
-
-  <div class="upload-modal" id="uploadModal">
-    <div>
-      <div class="modal-header">
-        <h3>Posting ke Google Drive</h3>
-        <button class="close-btn" onclick="closeUploadModal()">&times;</button>
+    <!-- ==================== LAYAR TENGAH (TIKTOK OTOMATIS) ==================== -->
+    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+      <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-between gap-1.5">
+        <span
+          id="queue-indicator"
+          title="Klik 2x untuk kelola link TikTok"
+          class="text-[11px] font-mono text-slate-300 hover:text-accent-cyan cursor-pointer select-none px-1 py-0.5 rounded transition"
+        >0/0</span>
+        <div class="flex items-center gap-1">
+          <a
+            id="open-tiktok-external"
+            href="https://www.tiktok.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Buka di TikTok"
+            class="p-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 hover:text-white transition"
+          >
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
       </div>
 
-      <div class="upload-box" onclick="document.getElementById('fileInput').click()">
-        <i class="fa-solid fa-cloud-arrow-up fa-2x" style="color:#25f4ee; margin-bottom:8px;"></i>
-        <p id="fileNameLabel" style="font-size:14px;">Ketuk untuk pilih video (MP4 H.264 / WebM)</p>
-        <p style="font-size:11px; color:#888; margin-top:4px;">Disarankan ukuran di bawah 15 MB agar pemutaran cepat</p>
-        <input type="file" id="fileInput" accept="video/*" style="display:none" onchange="handleFileSelect(event)" />
-        <video id="previewVideo" controls></video>
+      <!-- Bar Progress Durasi Video -->
+      <div class="w-full h-1 shrink-0 bg-surface-800 overflow-hidden">
+        <div id="timer-progress-bar" class="h-full bg-gradient-to-r from-accent-cyan via-accent-emerald to-accent-pink transition-[width] duration-200 ease-linear w-0"></div>
       </div>
 
-      <textarea id="videoCaption" placeholder="Tulis deskripsi atau #hashtag video Anda..."></textarea>
+      <!-- Area Video Polos Full -->
+      <div class="relative flex-1 min-h-0 w-full bg-surface-950 flex items-center justify-center overflow-hidden">
+        <div id="tiktok-player-host" class="w-full h-full flex items-center justify-center"></div>
+
+        <!-- Overlay Fallback Ringkas -->
+        <div
+          id="tiktok-fallback-overlay"
+          class="hidden absolute inset-0 bg-surface-950/95 p-4 flex flex-col items-center justify-center text-center gap-2 z-10"
+        >
+          <div class="flex items-center gap-2">
+            <a
+              id="fallback-open-link"
+              href="https://www.tiktok.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="px-3 py-1.5 rounded-lg bg-accent-pink hover:bg-rose-500 text-white text-xs font-semibold transition"
+            >
+              TikTok
+            </a>
+            <button
+              id="fallback-next-btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-slate-100 border border-surface-600 text-xs font-semibold transition cursor-pointer"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kontrol Bawah Polos -->
+      <div class="h-9 shrink-0 px-2 bg-surface-850 border-t border-surface-700/80 flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1">
+          <button
+            id="prev-video-btn"
+            type="button"
+            title="Sebelumnya"
+            class="px-2 py-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-200 border border-surface-700 text-xs font-medium transition cursor-pointer"
+          >
+            ←
+          </button>
+          <button
+            id="next-video-btn"
+            type="button"
+            title="Berikutnya"
+            class="px-2 py-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-200 border border-surface-700 text-xs font-medium transition cursor-pointer"
+          >
+            →
+          </button>
+          <button
+            id="toggle-autoplay-btn"
+            type="button"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded bg-accent-emerald/20 text-accent-emerald border border-accent-emerald/40 text-[11px] font-semibold transition cursor-pointer"
+          >
+            <span id="autoplay-dot" class="w-1.5 h-1.5 rounded-full bg-accent-emerald"></span>
+            <span id="autoplay-label">AUTO</span>
+          </button>
+        </div>
+
+        <span id="countdown-label" class="font-mono text-[11px] text-slate-300">0s</span>
+      </div>
+    </section>
+
+    <!-- ==================== LAYAR KANAN ==================== -->
+    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+      <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-end gap-1">
+        <button
+          id="reload-right-btn"
+          type="button"
+          title="Reload"
+          class="p-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 hover:text-white transition cursor-pointer"
+        >
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <a
+          href="https://menumbg-cyan.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Buka"
+          class="p-1 rounded bg-surface-800 hover:bg-surface-700 text-slate-300 hover:text-white transition"
+        >
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+      <div class="relative flex-1 min-h-0 w-full bg-surface-950">
+        <iframe
+          id="iframe-right"
+          src="https://menumbg-cyan.vercel.app/"
+          title="Layar Kanan"
+          class="w-full h-full border-0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          loading="eager"
+        ></iframe>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL KODE AKSES & UPLOAD LINK TIKTOK ==================== -->
+  <div
+    id="access-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+  >
+    <!-- Langkah 1: Kode Akses -->
+    <div
+      id="access-code-step"
+      class="w-full max-w-xs bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Kode Akses</h2>
+        <button
+          id="close-modal-btn"
+          type="button"
+          class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-surface-800 cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+      <input
+        id="access-code-input"
+        type="password"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="Masukkan kode akses"
+        class="w-full px-3 py-2 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-xs font-mono text-white"
+      />
+      <p id="access-error-msg" class="hidden text-[11px] text-accent-pink">Kode akses salah.</p>
+      <button
+        id="verify-code-btn"
+        type="button"
+        class="w-full py-2 rounded-lg bg-accent-cyan hover:bg-cyan-300 text-surface-950 text-xs font-semibold transition cursor-pointer"
+      >
+        Buka
+      </button>
     </div>
 
-    <div>
-      <button class="btn-submit" id="uploadBtn" onclick="uploadVideoToDrive()">Posting Sekarang</button>
-      <div class="status-msg" id="uploadStatus"></div>
+    <!-- Langkah 2: Upload / Kelola Link TikTok -->
+    <div
+      id="tiktok-manager-step"
+      class="hidden w-full max-w-md bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3 max-h-[88vh] flex flex-col"
+    >
+      <div class="flex items-center justify-between shrink-0">
+        <h2 class="text-sm font-semibold text-white">Link Video TikTok</h2>
+        <button
+          id="close-manager-btn"
+          type="button"
+          class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-surface-800 cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Tambah 1 Link Cepat -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <input
+          id="single-tiktok-input"
+          type="text"
+          placeholder="Tempel link atau ID video TikTok..."
+          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-xs text-white"
+        />
+        <button
+          id="add-single-link-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-600 text-xs font-semibold text-accent-cyan transition cursor-pointer shrink-0"
+        >
+          + Tambah
+        </button>
+      </div>
+
+      <!-- Upload / Tempel Banyak Link (1 per baris) -->
+      <div class="space-y-1 shrink-0">
+        <label for="bulk-tiktok-textarea" class="block text-[11px] text-slate-400">
+          Daftar / Upload Link (1 link per baris)
+        </label>
+        <textarea
+          id="bulk-tiktok-textarea"
+          rows="5"
+          placeholder="https://www.tiktok.com/@akun/video/..."
+          class="w-full p-2.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-[11px] font-mono text-slate-200 resize-y"
+        ></textarea>
+      </div>
+
+      <p id="manager-status-msg" class="hidden text-[11px] text-accent-emerald shrink-0"></p>
+
+      <!-- Tombol Simpan & Reset -->
+      <div class="flex items-center justify-between gap-2 pt-1 shrink-0">
+        <button
+          id="reset-default-links-btn"
+          type="button"
+          class="px-2.5 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] text-slate-300 transition cursor-pointer"
+        >
+          Reset Default
+        </button>
+        <button
+          id="save-tiktok-links-btn"
+          type="button"
+          class="px-4 py-1.5 rounded-lg bg-accent-emerald hover:bg-emerald-400 text-surface-950 text-xs font-semibold transition cursor-pointer"
+        >
+          Simpan
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbycXqc0XdNheA8Z5wPagETzgrn2cW1AA8hewZyb1nTQSAIT7o4MazvJ1oecDUgev04u/exec';
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-  let selectedFile = null;
-  let isMuted = true;
-
-  const fallbackVideos = [
-    {
-      name: 'Demo_Video_1.mp4',
-      description: 'Contoh feed vertikal. Isi APPS_SCRIPT_URL lalu tekan (+) untuk upload ke Google Drive. #tokdrive #fyp',
-      streamUrl: 'https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-1282-large.mp4',
-      driveUrl: 'https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv',
-      isTooLarge: false
-    },
-    {
-      name: 'Demo_Video_2.mp4',
-      description: 'Geser ke atas atau bawah untuk berpindah video seperti TikTok! #verticalvideo',
-      streamUrl: 'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4',
-      driveUrl: 'https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv',
-      isTooLarge: false
-    }
-  ];
-
-  async function loadVideos() {
-    const loader = document.getElementById('loaderScreen');
-    const loaderText = document.getElementById('loaderText');
-    loader.style.display = 'flex';
-    loaderText.textContent = 'Memuat video dari Google Drive...';
-
-    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DISINI') {
-      renderFeed(fallbackVideos);
-      loader.style.display = 'none';
-      return;
-    }
-
-    try {
-      const response = await fetch(APPS_SCRIPT_URL);
-      const data = await response.json();
-
-      if (data.status === 'success' && Array.isArray(data.videos) && data.videos.length > 0) {
-        renderFeed(data.videos);
-      } else if (data.status === 'error') {
-        alert('Error dari Apps Script: ' + data.message);
-        renderFeed(fallbackVideos);
-      } else {
-        renderFeed(fallbackVideos);
-      }
-    } catch (error) {
-      console.error('Gagal mengambil video dari Drive:', error);
-      renderFeed(fallbackVideos);
-    } finally {
-      loader.style.display = 'none';
-    }
-  }
-
-  function renderFeed(videos) {
-    const feed = document.getElementById('videoFeed');
-    feed.innerHTML = '';
-
-    videos.forEach((vid, index) => {
-      const card = document.createElement('div');
-      card.className = 'video-card paused';
-
-      let playerHtml = '';
-      if (vid.isTooLarge && vid.previewUrl) {
-        playerHtml = `<iframe class="drive-embed" src="${vid.previewUrl}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-      } else {
-        playerHtml = `
-          <video src="${vid.streamUrl}" loop playsinline preload="metadata" ${isMuted ? 'muted' : ''}></video>
-          <i class="fa-solid fa-play play-overlay"></i>
-          <div class="error-banner" id="err-${index}">
-            <i class="fa-solid fa-circle-exclamation fa-2x" style="color:#fe2c55;"></i>
-            <p style="font-size:14px;">Video tidak dapat diputar di browser ini (cek format MP4 H.264 atau ukuran file).</p>
-            ${vid.driveUrl ? `<a href="${vid.driveUrl}" target="_blank">Buka langsung di Google Drive</a>` : ''}
-          </div>
-        `;
-      }
-
-      card.innerHTML = `
-        ${playerHtml}
-        <div class="right-sidebar">
-          <div class="avatar-circle">TD</div>
-          <button class="action-btn" onclick="toggleLike(this)">
-            <i class="fa-solid fa-heart"></i>
-            <span>${120 + index * 15}</span>
-          </button>
-          <button class="action-btn" onclick="alert('Komentar tersimpan di sesi ini.')">
-            <i class="fa-solid fa-comment-dots"></i>
-            <span>${14 + index}</span>
-          </button>
-          <button class="action-btn" onclick="copyVideoLink('${vid.driveUrl || vid.streamUrl}')">
-            <i class="fa-solid fa-share"></i>
-            <span>Bagikan</span>
-          </button>
-          <div class="disc-spin">
-            <i class="fa-solid fa-music" style="font-size:14px;"></i>
-          </div>
-        </div>
-
-        <div class="video-info">
-          <h4>@drive_creator</h4>
-          <p>${escapeHtml(vid.description || vid.name)}</p>
-          <div class="music-ticker">
-            <i class="fa-solid fa-music"></i>
-            <span>Suara asli - ${escapeHtml(vid.name)}</span>
-          </div>
-        </div>
-      `;
-
-      const videoEl = card.querySelector('video');
-      if (videoEl) {
-        videoEl.addEventListener('error', () => {
-          const errBox = card.querySelector('.error-banner');
-          if (errBox) errBox.classList.add('show');
-        });
-
-        videoEl.addEventListener('click', () => {
-          if (videoEl.paused) {
-            videoEl.play().catch(() => {});
-            card.classList.remove('paused');
-          } else {
-            videoEl.pause();
-            card.classList.add('paused');
-          }
-        });
-      }
-
-      feed.appendChild(card);
-    });
-
-    setupAutoPlayObserver();
-  }
-
-  function setupAutoPlayObserver() {
-    const cards = document.querySelectorAll('.video-card');
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        const video = entry.target.querySelector('video');
-        if (!video) return;
-
-        if (entry.isIntersecting) {
-          video.muted = isMuted;
-          video.currentTime = 0;
-          video.play().then(() => {
-            entry.target.classList.remove('paused');
-          }).catch(() => {
-            video.muted = true;
-            video.play().then(() => {
-              entry.target.classList.remove('paused');
-            }).catch(() => {
-              entry.target.classList.add('paused');
-            });
-          });
-        } else {
-          video.pause();
-          entry.target.classList.add('paused');
-        }
-      });
-    }, { threshold: 0.7 });
-
-    cards.forEach(card => observer.observe(card));
-  }
-
-  function toggleLike(btn) {
-    btn.classList.toggle('liked');
-    const countSpan = btn.querySelector('span');
-    let count = parseInt(countSpan.textContent, 10);
-    countSpan.textContent = btn.classList.contains('liked') ? count + 1 : count - 1;
-  }
-
-  function toggleMuteAll() {
-    isMuted = !isMuted;
-    document.querySelectorAll('video').forEach(v => {
-      v.muted = isMuted;
-      if (!isMuted && !v.closest('.video-card').classList.contains('paused')) {
-        v.play().catch(() => {});
-      }
-    });
-    const icon = document.getElementById('globalMuteIcon');
-    const text = document.getElementById('globalMuteText');
-    icon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
-    text.textContent = isMuted ? 'Suara Off' : 'Suara On';
-  }
-
-  function copyVideoLink(url) {
-    navigator.clipboard.writeText(url).then(() => {
-      alert('Link video berhasil disalin!');
-    }).catch(() => {
-      prompt('Salin link berikut:', url);
-    });
-  }
-
-  function openUploadModal() {
-    document.getElementById('uploadModal').classList.add('open');
-  }
-
-  function closeUploadModal() {
-    document.getElementById('uploadModal').classList.remove('open');
-    document.getElementById('uploadStatus').textContent = '';
-  }
-
-  function handleFileSelect(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    selectedFile = file;
-    document.getElementById('fileNameLabel').textContent =
-      file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)';
-
-    const preview = document.getElementById('previewVideo');
-    preview.src = URL.createObjectURL(file);
-    preview.style.display = 'block';
-  }
-
-  function uploadVideoToDrive() {
-    if (!selectedFile) {
-      alert('Pilih file video terlebih dahulu!');
-      return;
-    }
-
-    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DISINI') {
-      alert('Harap isi APPS_SCRIPT_URL dengan URL Web App Google Apps Script Anda.');
-      return;
-    }
-
-    const btn = document.getElementById('uploadBtn');
-    const status = document.getElementById('uploadStatus');
-    const caption = document.getElementById('videoCaption').value;
-
-    btn.disabled = true;
-    status.textContent = 'Mengunggah video ke Google Drive...';
-
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-      const base64Data = e.target.result.split(',')[1];
-
-      try {
-        const response = await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            fileName: selectedFile.name,
-            mimeType: selectedFile.type || 'video/mp4',
-            caption: caption,
-            base64: base64Data
-          })
-        });
-
-        const result = await response.json();
-
-        if (result.status === 'success') {
-          status.textContent = 'Berhasil tersimpan di Google Drive!';
-          setTimeout(() => {
-            closeUploadModal();
-            selectedFile = null;
-            document.getElementById('fileNameLabel').textContent = 'Ketuk untuk pilih video (MP4 H.264 / WebM)';
-            document.getElementById('previewVideo').style.display = 'none';
-            document.getElementById('videoCaption').value = '';
-            loadVideos();
-          }, 1000);
-        } else {
-          status.textContent = 'Gagal upload: ' + result.message;
-        }
-      } catch (err) {
-        status.textContent = 'Terjadi kesalahan koneksi saat mengunggah.';
-        console.error(err);
-      } finally {
-        btn.disabled = false;
-      }
+    const firebaseConfig = {
+      apiKey: "AIzaSyAUmC5I1-Fq_XRvI2-PFdG_IaAmLjQ8JpA",
+      authDomain: "livenew-228f8.firebaseapp.com",
+      projectId: "livenew-228f8",
+      storageBucket: "livenew-228f8.firebasestorage.app",
+      messagingSenderId: "139911722125",
+      appId: "1:139911722125:web:dbdf26bd6cadbce6d49ec4",
+      measurementId: "G-CTYP7VD04W",
     };
 
-    reader.readAsDataURL(selectedFile);
-  }
+    const app = initializeApp(firebaseConfig);
+    try {
+      getAnalytics(app);
+    } catch {}
+    const db = getFirestore(app);
+    const playlistDocRef = doc(db, "playlists", "tiktok_links");
 
-  function escapeHtml(str) {
-    return String(str).replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
+    const DEFAULT_TIKTOK_LINKS = [
+      "https://www.tiktok.com/@sppgserang_/video/7708925254885756178?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
+      "https://www.tiktok.com/@sppgserang_/video/7688343944127630610?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
+      "https://www.tiktok.com/@sppgserang_/video/7680077947235060999?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
+      "https://www.tiktok.com/@sppgserang_/video/7677480832155651336?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
+    ];
 
-  loadVideos();
-</script>
+    const STORAGE_KEY_TIKTOK_LINKS = "three_screen_tiktok_links_v1";
+    const ACCESS_CODE = "0710123";
+    const SIDE_SCREEN_URL = "https://menumbg-cyan.vercel.app/";
+    const FALLBACK_DURATION_SEC = 20;
 
+    const playerState = {
+      items: [],
+      currentIndex: 0,
+      autoNext: true,
+      videoDurationSec: null,
+      activeDurationSec: FALLBACK_DURATION_SEC,
+      remainingSec: FALLBACK_DURATION_SEC,
+      hasRealDuration: false,
+      advancing: false,
+      intervalId: null,
+      loadTimeoutId: null,
+      fallbackAdvanceId: null,
+      currentIframe: null,
+      ignoreNextSnapshot: false,
+    };
+
+    const dom = {
+      queueIndicator: document.getElementById("queue-indicator"),
+      openTiktokExternal: document.getElementById("open-tiktok-external"),
+      playerHost: document.getElementById("tiktok-player-host"),
+      fallbackOverlay: document.getElementById("tiktok-fallback-overlay"),
+      fallbackOpenLink: document.getElementById("fallback-open-link"),
+      fallbackNextBtn: document.getElementById("fallback-next-btn"),
+      prevBtn: document.getElementById("prev-video-btn"),
+      nextBtn: document.getElementById("next-video-btn"),
+      toggleAutoplayBtn: document.getElementById("toggle-autoplay-btn"),
+      autoplayDot: document.getElementById("autoplay-dot"),
+      autoplayLabel: document.getElementById("autoplay-label"),
+      countdownLabel: document.getElementById("countdown-label"),
+      progressBar: document.getElementById("timer-progress-bar"),
+      iframeLeft: document.getElementById("iframe-left"),
+      iframeRight: document.getElementById("iframe-right"),
+      reloadLeftBtn: document.getElementById("reload-left-btn"),
+      reloadRightBtn: document.getElementById("reload-right-btn"),
+      accessModal: document.getElementById("access-modal"),
+      accessCodeStep: document.getElementById("access-code-step"),
+      tiktokManagerStep: document.getElementById("tiktok-manager-step"),
+      closeModalBtn: document.getElementById("close-modal-btn"),
+      closeManagerBtn: document.getElementById("close-manager-btn"),
+      accessCodeInput: document.getElementById("access-code-input"),
+      accessErrorMsg: document.getElementById("access-error-msg"),
+      verifyCodeBtn: document.getElementById("verify-code-btn"),
+      singleTiktokInput: document.getElementById("single-tiktok-input"),
+      addSingleLinkBtn: document.getElementById("add-single-link-btn"),
+      bulkTiktokTextarea: document.getElementById("bulk-tiktok-textarea"),
+      managerStatusMsg: document.getElementById("manager-status-msg"),
+      resetDefaultLinksBtn: document.getElementById("reset-default-links-btn"),
+      saveTiktokLinksBtn: document.getElementById("save-tiktok-links-btn"),
+    };
+
+    function sanitizeLinks(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList
+        .map((x) => (typeof x === "string" ? x.trim() : ""))
+        .filter(Boolean);
+    }
+
+    function loadSavedLinks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TIKTOK_LINKS);
+        if (!raw) return [...DEFAULT_TIKTOK_LINKS];
+        const cleaned = sanitizeLinks(JSON.parse(raw));
+        return cleaned.length > 0 ? cleaned : [...DEFAULT_TIKTOK_LINKS];
+      } catch {}
+      return [...DEFAULT_TIKTOK_LINKS];
+    }
+
+    function saveLinksToLocalStorage(linksArray) {
+      try {
+        localStorage.setItem(STORAGE_KEY_TIKTOK_LINKS, JSON.stringify(linksArray));
+      } catch {}
+    }
+
+    async function syncLinksToFirestore(linksArray) {
+      playerState.ignoreNextSnapshot = true;
+      await setDoc(
+        playlistDocRef,
+        {
+          links: linksArray,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+
+    function applyPlaylistLinks(linksArray, { resetIndex = true } = {}) {
+      const cleaned = linksArray.length > 0 ? linksArray : [...DEFAULT_TIKTOK_LINKS];
+      saveLinksToLocalStorage(cleaned);
+      playerState.items = buildPlaylist(cleaned);
+
+      if (!dom.tiktokManagerStep.classList.contains("hidden")) {
+        dom.bulkTiktokTextarea.value = cleaned.join("\n");
+      }
+
+      const targetIndex = resetIndex
+        ? 0
+        : Math.min(playerState.currentIndex, Math.max(0, playerState.items.length - 1));
+      loadVideoAtIndex(targetIndex);
+    }
+
+    function subscribeToFirestorePlaylist() {
+      onSnapshot(
+        playlistDocRef,
+        (snapshot) => {
+          if (playerState.ignoreNextSnapshot) {
+            playerState.ignoreNextSnapshot = false;
+            return;
+          }
+
+          if (!snapshot.exists()) {
+            const fallback = loadSavedLinks();
+            applyPlaylistLinks(fallback, { resetIndex: true });
+            return;
+          }
+
+          const data = snapshot.data();
+          const remoteLinks = sanitizeLinks(data?.links);
+          if (remoteLinks.length > 0) {
+            const currentLinks = sanitizeLinks(playerState.items.map((item) => item.raw));
+            const isSame =
+              currentLinks.length === remoteLinks.length &&
+              currentLinks.every((val, idx) => val === remoteLinks[idx]);
+
+            if (!isSame) {
+              applyPlaylistLinks(remoteLinks, { resetIndex: true });
+            }
+          }
+        },
+        (err) => {
+          console.error("Firestore listener error:", err);
+        }
+      );
+    }
+
+    function openAccessModal() {
+      dom.accessCodeInput.value = "";
+      dom.accessErrorMsg.classList.add("hidden");
+      dom.managerStatusMsg.classList.add("hidden");
+      dom.accessCodeStep.classList.remove("hidden");
+      dom.tiktokManagerStep.classList.add("hidden");
+      dom.accessModal.classList.remove("hidden");
+      setTimeout(() => dom.accessCodeInput.focus(), 30);
+    }
+
+    function closeAccessModal() {
+      dom.accessModal.classList.add("hidden");
+      dom.accessCodeInput.value = "";
+      dom.singleTiktokInput.value = "";
+      dom.accessErrorMsg.classList.add("hidden");
+      dom.managerStatusMsg.classList.add("hidden");
+    }
+
+    function verifyAccessCode() {
+      const entered = dom.accessCodeInput.value.trim();
+      if (entered === ACCESS_CODE) {
+        dom.accessErrorMsg.classList.add("hidden");
+        dom.accessCodeStep.classList.add("hidden");
+        dom.tiktokManagerStep.classList.remove("hidden");
+
+        const currentLinks = sanitizeLinks(playerState.items.map((item) => item.raw));
+        dom.bulkTiktokTextarea.value = (currentLinks.length > 0 ? currentLinks : loadSavedLinks()).join("\n");
+        dom.singleTiktokInput.value = "";
+        dom.managerStatusMsg.classList.add("hidden");
+        setTimeout(() => dom.singleTiktokInput.focus(), 30);
+      } else {
+        dom.accessErrorMsg.classList.remove("hidden");
+        dom.accessCodeInput.focus();
+      }
+    }
+
+    function addSingleLinkToTextarea() {
+      const link = dom.singleTiktokInput.value.trim();
+      if (!link) return;
+
+      const existing = dom.bulkTiktokTextarea.value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      existing.push(link);
+      dom.bulkTiktokTextarea.value = existing.join("\n");
+      dom.singleTiktokInput.value = "";
+      dom.managerStatusMsg.textContent = "Link ditambahkan ke daftar. Klik Simpan untuk menyinkronkan.";
+      dom.managerStatusMsg.classList.remove("hidden");
+    }
+
+    async function saveLinksFromManager() {
+      const lines = dom.bulkTiktokTextarea.value
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      const linksToSave = lines.length > 0 ? lines : [...DEFAULT_TIKTOK_LINKS];
+      dom.bulkTiktokTextarea.value = linksToSave.join("\n");
+      applyPlaylistLinks(linksToSave, { resetIndex: true });
+
+      try {
+        await syncLinksToFirestore(linksToSave);
+        dom.managerStatusMsg.textContent = `Tersimpan & tersinkron (${linksToSave.length} video).`;
+      } catch (err) {
+        console.error("Gagal simpan ke Firestore:", err);
+        dom.managerStatusMsg.textContent = `Tersimpan lokal (${linksToSave.length} video). Cek rules/koneksi Firestore.`;
+      }
+      dom.managerStatusMsg.classList.remove("hidden");
+      setTimeout(() => closeAccessModal(), 500);
+    }
+
+    async function resetLinksToDefault() {
+      const defaults = [...DEFAULT_TIKTOK_LINKS];
+      dom.bulkTiktokTextarea.value = defaults.join("\n");
+      applyPlaylistLinks(defaults, { resetIndex: true });
+
+      try {
+        await syncLinksToFirestore(defaults);
+        dom.managerStatusMsg.textContent = "Dikembalikan ke default & tersinkron.";
+      } catch (err) {
+        console.error("Gagal reset di Firestore:", err);
+        dom.managerStatusMsg.textContent = "Dikembalikan ke default di perangkat ini.";
+      }
+      dom.managerStatusMsg.classList.remove("hidden");
+    }
+
+    function extractTikTokVideoId(input) {
+      if (typeof input !== "string") return null;
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+      if (/^\d{15,22}$/.test(trimmed)) return trimmed;
+
+      const patterns = [
+        /\/video\/(\d{15,22})/i,
+        /\/v\/(\d{15,22})/i,
+        /\/embed\/v2\/(\d{15,22})/i,
+        /\/player\/v1\/(\d{15,22})/i,
+        /[?&]item_id=(\d{15,22})/i,
+      ];
+
+      for (const pattern of patterns) {
+        const match = trimmed.match(pattern);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    function buildPlaylist(rawLinks) {
+      if (!Array.isArray(rawLinks)) return [];
+      return rawLinks
+        .map((item) => (typeof item === "string" ? item.trim() : ""))
+        .filter((item) => item.length > 0)
+        .map((raw, idx) => {
+          const videoId = extractTikTokVideoId(raw);
+          const valid = Boolean(videoId);
+          const externalUrl = /^https?:\/\//i.test(raw)
+            ? raw
+            : valid
+              ? `https://www.tiktok.com/video/${videoId}`
+              : "https://www.tiktok.com";
+
+          return {
+            index: idx,
+            raw,
+            videoId,
+            valid,
+            primaryEmbedUrl: valid
+              ? `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&loop=0`
+              : "",
+            fallbackEmbedUrl: valid
+              ? `https://www.tiktok.com/embed/v2/${videoId}`
+              : "",
+            externalUrl,
+          };
+        });
+    }
+
+    function updateAutoplayButtonUI() {
+      if (playerState.autoNext) {
+        dom.autoplayLabel.textContent = "AUTO";
+        dom.autoplayDot.className = "w-1.5 h-1.5 rounded-full bg-accent-emerald";
+        dom.toggleAutoplayBtn.className =
+          "inline-flex items-center gap-1 px-2 py-1 rounded bg-accent-emerald/20 text-accent-emerald border border-accent-emerald/40 text-[11px] font-semibold transition cursor-pointer";
+      } else {
+        dom.autoplayLabel.textContent = "PAUSE";
+        dom.autoplayDot.className = "w-1.5 h-1.5 rounded-full bg-amber-400";
+        dom.toggleAutoplayBtn.className =
+          "inline-flex items-center gap-1 px-2 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[11px] font-semibold transition cursor-pointer";
+      }
+    }
+
+    function clearAllTimers() {
+      if (playerState.intervalId) {
+        clearInterval(playerState.intervalId);
+        playerState.intervalId = null;
+      }
+      if (playerState.loadTimeoutId) {
+        clearTimeout(playerState.loadTimeoutId);
+        playerState.loadTimeoutId = null;
+      }
+      if (playerState.fallbackAdvanceId) {
+        clearTimeout(playerState.fallbackAdvanceId);
+        playerState.fallbackAdvanceId = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const total = Math.max(1, playerState.activeDurationSec);
+      const remaining = Math.max(0, Math.ceil(playerState.remainingSec));
+      dom.countdownLabel.textContent = `${remaining}s`;
+
+      const elapsedPercent = Math.min(100, Math.max(0, ((total - playerState.remainingSec) / total) * 100));
+      dom.progressBar.style.width = `${elapsedPercent}%`;
+    }
+
+    function advanceWhenVideoFinished() {
+      if (playerState.advancing) return;
+      if (!playerState.autoNext || playerState.items.length <= 1) return;
+      playerState.advancing = true;
+      goToNextVideo();
+    }
+
+    function startCountdownTimer(realDurationSec = null, currentTimeSec = null) {
+      if (playerState.intervalId) {
+        clearInterval(playerState.intervalId);
+        playerState.intervalId = null;
+      }
+
+      if (typeof realDurationSec === "number" && Number.isFinite(realDurationSec) && realDurationSec > 0) {
+        playerState.videoDurationSec = realDurationSec;
+        playerState.activeDurationSec = realDurationSec;
+        playerState.hasRealDuration = true;
+
+        if (typeof currentTimeSec === "number" && Number.isFinite(currentTimeSec) && currentTimeSec >= 0) {
+          playerState.remainingSec = Math.max(0, realDurationSec - currentTimeSec);
+        } else {
+          playerState.remainingSec = realDurationSec;
+        }
+      } else if (!playerState.videoDurationSec) {
+        playerState.activeDurationSec = FALLBACK_DURATION_SEC;
+        playerState.remainingSec = FALLBACK_DURATION_SEC;
+      }
+
+      updateTimerUI();
+
+      if (!playerState.autoNext || playerState.items.length <= 1) {
+        return;
+      }
+
+      const tickMs = 250;
+      playerState.intervalId = setInterval(() => {
+        playerState.remainingSec -= tickMs / 1000;
+        updateTimerUI();
+
+        if (playerState.remainingSec <= 0) {
+          clearInterval(playerState.intervalId);
+          playerState.intervalId = null;
+          advanceWhenVideoFinished();
+        }
+      }, tickMs);
+    }
+
+    function normalizeSeconds(val) {
+      if (typeof val !== "number" || !Number.isFinite(val) || val < 0) return null;
+      return val > 600 ? val / 1000 : val;
+    }
+
+    function handlePlayerMessage(event) {
+      if (!event || typeof event.origin !== "string" || !event.origin.includes("tiktok.com")) {
+        return;
+      }
+
+      if (
+        playerState.currentIframe &&
+        event.source &&
+        event.source !== playerState.currentIframe.contentWindow
+      ) {
+        return;
+      }
+
+      let data = event.data;
+      if (typeof data === "string") {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== "object") return;
+
+      const payload =
+        data.value && typeof data.value === "object"
+          ? data.value
+          : data.payload && typeof data.payload === "object"
+            ? data.payload
+            : data;
+
+      const rawDuration =
+        payload.duration ??
+        payload.videoDuration ??
+        payload.totalDuration ??
+        data.duration ??
+        null;
+
+      const rawCurrentTime =
+        payload.currentTime ??
+        payload.current_time ??
+        payload.time ??
+        data.currentTime ??
+        null;
+
+      const durationSec = normalizeSeconds(rawDuration);
+      const currentSec = normalizeSeconds(rawCurrentTime);
+
+      const eventName = String(data.type || data.event || data.name || "").toLowerCase();
+      const isEndedEvent =
+        eventName.includes("ended") ||
+        eventName.includes("finish") ||
+        eventName.includes("complete") ||
+        payload.ended === true ||
+        data.ended === true;
+
+      if (isEndedEvent) {
+        if (durationSec && durationSec > 0) {
+          playerState.videoDurationSec = durationSec;
+          playerState.activeDurationSec = durationSec;
+          playerState.remainingSec = 0;
+          updateTimerUI();
+        }
+        advanceWhenVideoFinished();
+        return;
+      }
+
+      if (durationSec && durationSec >= 1) {
+        const durationChanged =
+          !playerState.hasRealDuration ||
+          Math.abs((playerState.videoDurationSec || 0) - durationSec) > 0.5;
+
+        if (durationChanged) {
+          startCountdownTimer(durationSec, currentSec);
+          return;
+        }
+      }
+
+      if (playerState.hasRealDuration && playerState.videoDurationSec && currentSec !== null) {
+        playerState.remainingSec = Math.max(0, playerState.videoDurationSec - currentSec);
+        updateTimerUI();
+
+        if (playerState.videoDurationSec - currentSec <= 0.15) {
+          advanceWhenVideoFinished();
+        }
+      }
+    }
+
+    function showFallback(item) {
+      dom.fallbackOpenLink.href = item ? item.externalUrl : "https://www.tiktok.com";
+      dom.fallbackOverlay.classList.remove("hidden");
+
+      if (playerState.autoNext && playerState.items.length > 1) {
+        playerState.fallbackAdvanceId = setTimeout(() => {
+          advanceWhenVideoFinished();
+        }, 3000);
+      }
+    }
+
+    function hideFallback() {
+      dom.fallbackOverlay.classList.add("hidden");
+    }
+
+    function loadVideoAtIndex(index) {
+      clearAllTimers();
+      hideFallback();
+      playerState.videoDurationSec = null;
+      playerState.activeDurationSec = FALLBACK_DURATION_SEC;
+      playerState.remainingSec = FALLBACK_DURATION_SEC;
+      playerState.hasRealDuration = false;
+      playerState.advancing = false;
+
+      const total = playerState.items.length;
+      if (total === 0) {
+        dom.queueIndicator.textContent = "0/0";
+        dom.playerHost.innerHTML = "";
+        return;
+      }
+
+      const normalizedIndex = ((index % total) + total) % total;
+      playerState.currentIndex = normalizedIndex;
+
+      const item = playerState.items[normalizedIndex];
+      dom.queueIndicator.textContent = `${normalizedIndex + 1}/${total}`;
+      dom.openTiktokExternal.href = item.externalUrl;
+
+      if (!item.valid) {
+        dom.playerHost.innerHTML = "";
+        showFallback(item);
+        return;
+      }
+
+      try {
+        dom.playerHost.innerHTML = "";
+
+        const iframe = document.createElement("iframe");
+        iframe.src = item.primaryEmbedUrl;
+        iframe.title = `Video ${normalizedIndex + 1}`;
+        iframe.className = "tiktok-clean-frame border-0 bg-surface-950";
+        iframe.allow =
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.setAttribute("allowfullscreen", "true");
+        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        playerState.currentIframe = iframe;
+
+        let iframeLoaded = false;
+        let triedFallbackEmbed = false;
+
+        iframe.addEventListener("load", () => {
+          iframeLoaded = true;
+          if (playerState.loadTimeoutId) {
+            clearTimeout(playerState.loadTimeoutId);
+            playerState.loadTimeoutId = null;
+          }
+
+          try {
+            iframe.contentWindow?.postMessage({ "x-tiktok-player": true, type: "getDuration" }, "*");
+            iframe.contentWindow?.postMessage(JSON.stringify({ type: "getDuration" }), "*");
+          } catch {}
+
+          startCountdownTimer(null);
+        });
+
+        const handleEmbedFailure = () => {
+          if (!triedFallbackEmbed && item.fallbackEmbedUrl) {
+            triedFallbackEmbed = true;
+            iframeLoaded = false;
+            iframe.src = item.fallbackEmbedUrl;
+            return;
+          }
+          showFallback(item);
+        };
+
+        iframe.addEventListener("error", handleEmbedFailure);
+        dom.playerHost.appendChild(iframe);
+
+        playerState.loadTimeoutId = setTimeout(() => {
+          if (!iframeLoaded) {
+            handleEmbedFailure();
+          }
+        }, 7000);
+
+        startCountdownTimer(null);
+      } catch {
+        showFallback(item);
+      }
+    }
+
+    function goToNextVideo() {
+      if (playerState.items.length === 0) return;
+      loadVideoAtIndex(playerState.currentIndex + 1);
+    }
+
+    function goToPrevVideo() {
+      if (playerState.items.length === 0) return;
+      loadVideoAtIndex(playerState.currentIndex - 1);
+    }
+
+    function toggleAutoplay() {
+      playerState.autoNext = !playerState.autoNext;
+      updateAutoplayButtonUI();
+
+      if (playerState.autoNext) {
+        playerState.advancing = false;
+        hideFallback();
+        startCountdownTimer(playerState.videoDurationSec);
+      } else {
+        clearAllTimers();
+        dom.progressBar.style.width = "0%";
+        dom.countdownLabel.textContent = `${Math.ceil(playerState.activeDurationSec)}s`;
+      }
+    }
+
+    function reloadSideScreens(target) {
+      const cacheBust = `${SIDE_SCREEN_URL}${SIDE_SCREEN_URL.includes("?") ? "&" : "?"}_r=${Date.now()}`;
+      if (target === "left") dom.iframeLeft.src = cacheBust;
+      if (target === "right") dom.iframeRight.src = cacheBust;
+    }
+
+    function bindEvents() {
+      window.addEventListener("message", handlePlayerMessage);
+      dom.nextBtn.addEventListener("click", goToNextVideo);
+      dom.prevBtn.addEventListener("click", goToPrevVideo);
+      dom.fallbackNextBtn.addEventListener("click", goToNextVideo);
+      dom.toggleAutoplayBtn.addEventListener("click", toggleAutoplay);
+      dom.reloadLeftBtn.addEventListener("click", () => reloadSideScreens("left"));
+      dom.reloadRightBtn.addEventListener("click", () => reloadSideScreens("right"));
+
+      dom.queueIndicator.addEventListener("dblclick", openAccessModal);
+      dom.closeModalBtn.addEventListener("click", closeAccessModal);
+      dom.closeManagerBtn.addEventListener("click", closeAccessModal);
+      dom.verifyCodeBtn.addEventListener("click", verifyAccessCode);
+      dom.accessCodeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") verifyAccessCode();
+      });
+
+      dom.addSingleLinkBtn.addEventListener("click", addSingleLinkToTextarea);
+      dom.singleTiktokInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addSingleLinkToTextarea();
+        }
+      });
+
+      dom.saveTiktokLinksBtn.addEventListener("click", saveLinksFromManager);
+      dom.resetDefaultLinksBtn.addEventListener("click", resetLinksToDefault);
+
+      dom.accessModal.addEventListener("click", (e) => {
+        if (e.target === dom.accessModal) closeAccessModal();
+      });
+    }
+
+    function init() {
+      bindEvents();
+      updateAutoplayButtonUI();
+      const initialLinks = loadSavedLinks();
+      applyPlaylistLinks(initialLinks, { resetIndex: true });
+      subscribeToFirestorePlaylist();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
 </body>
 </html>
