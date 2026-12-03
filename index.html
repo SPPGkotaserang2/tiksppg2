@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TokDrive - TikTok Video Feed & Drive Uploader</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #000;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .app-container {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100dvh;
+      background: #000;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(255, 255, 255, 0.08);
+    }
+
+    .top-nav {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      z-index: 20;
+      font-size: 16px;
+      font-weight: 600;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .top-nav span {
+      color: rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      padding-bottom: 4px;
+    }
+
+    .top-nav span.active {
+      color: #fff;
+      border-bottom: 3px solid #fff;
+    }
+
+    .video-feed {
+      width: 100%;
+      height: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+
+    .video-feed::-webkit-scrollbar {
+      display: none;
+    }
+
+    .video-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    video, iframe.drive-embed {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
+    }
+
+    video {
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .play-overlay {
+      position: absolute;
+      font-size: 64px;
+      color: rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .video-card.paused .play-overlay {
+      opacity: 1;
+    }
+
+    .error-banner {
+      position: absolute;
+      inset: 0;
+      background: #141414;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      gap: 10px;
+      z-index: 12;
+    }
+
+    .error-banner.show {
+      display: flex;
+    }
+
+    .error-banner a {
+      color: #25f4ee;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+
+    .right-sidebar {
+      position: absolute;
+      right: 12px;
+      bottom: 85px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      z-index: 15;
+    }
+
+    .action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      font-size: 12px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .action-btn i {
+      font-size: 28px;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+
+    .action-btn:active i {
+      transform: scale(1.25);
+    }
+
+    .action-btn.liked i {
+      color: #fe2c55;
+    }
+
+    .avatar-circle {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: linear-gradient(45deg, #25f4ee, #fe2c55);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .disc-spin {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #444 25%, #111 65%);
+      border: 6px solid #222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: spin 5s linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    .video-info {
+      position: absolute;
+      left: 14px;
+      bottom: 76px;
+      width: 75%;
+      z-index: 15;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .video-info h4 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .video-info p {
+      font-size: 14px;
+      line-height: 1.35;
+      color: rgba(255, 255, 255, 0.94);
+      margin-bottom: 8px;
+    }
+
+    .music-ticker {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      background: #000;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 25;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 10px;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .nav-item.active {
+      color: #fff;
+    }
+
+    .nav-item i {
+      font-size: 20px;
+    }
+
+    .tiktok-plus-btn {
+      position: relative;
+      width: 44px;
+      height: 30px;
+      background: #fff;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #000;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      box-shadow: -3px 0 0 #25f4ee, 3px 0 0 #fe2c55;
+    }
+
+    .upload-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+      justify-content: space-between;
+    }
+
+    .upload-modal.open {
+      display: flex;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #222;
+      padding-bottom: 12px;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .upload-box {
+      border: 2px dashed #444;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      margin: 16px 0;
+      background: #111;
+    }
+
+    .upload-box:hover {
+      border-color: #fe2c55;
+    }
+
+    #previewVideo {
+      width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      display: none;
+      margin-top: 10px;
+      background: #000;
+    }
+
+    textarea {
+      width: 100%;
+      background: #181818;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+      color: #fff;
+      font-size: 14px;
+      resize: none;
+      height: 85px;
+      margin-bottom: 12px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      border: none;
+      background: #fe2c55;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-submit:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 13px;
+      margin-top: 10px;
+      color: #25f4ee;
+    }
+
+    .loader-screen {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      z-index: 30;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <div class="top-nav">
+    <span onclick="loadVideos()">Refresh</span>
+    <span class="active">Untuk Anda</span>
+  </div>
+
+  <div class="loader-screen" id="loaderScreen">
+    <i class="fa-solid fa-spinner fa-spin fa-2x" style="color:#fe2c55;"></i>
+    <p id="loaderText" style="font-size:14px; color:#ccc;">Memuat video dari Google Drive...</p>
+  </div>
+
+  <div class="video-feed" id="videoFeed"></div>
+
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="loadVideos()">
+      <i class="fa-solid fa-house"></i>
+      <span>Beranda</span>
+    </button>
+    <button class="nav-item" onclick="toggleMuteAll()">
+      <i class="fa-solid fa-volume-xmark" id="globalMuteIcon"></i>
+      <span id="globalMuteText">Suara Off</span>
+    </button>
+    <button class="tiktok-plus-btn" onclick="openUploadModal()" title="Upload Video ke Drive">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+    <a class="nav-item" href="https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv" target="_blank" style="text-decoration:none;">
+      <i class="fa-brands fa-google-drive"></i>
+      <span>Folder Drive</span>
+    </a>
+    <button class="nav-item" onclick="openUploadModal()">
+      <i class="fa-solid fa-user"></i>
+      <span>Profil</span>
+    </button>
+  </div>
+
+  <div class="upload-modal" id="uploadModal">
+    <div>
+      <div class="modal-header">
+        <h3>Posting ke Google Drive</h3>
+        <button class="close-btn" onclick="closeUploadModal()">&times;</button>
+      </div>
+
+      <div class="upload-box" onclick="document.getElementById('fileInput').click()">
+        <i class="fa-solid fa-cloud-arrow-up fa-2x" style="color:#25f4ee; margin-bottom:8px;"></i>
+        <p id="fileNameLabel" style="font-size:14px;">Ketuk untuk pilih video (MP4 H.264 / WebM)</p>
+        <p style="font-size:11px; color:#888; margin-top:4px;">Disarankan ukuran di bawah 15 MB agar pemutaran cepat</p>
+        <input type="file" id="fileInput" accept="video/*" style="display:none" onchange="handleFileSelect(event)" />
+        <video id="previewVideo" controls></video>
+      </div>
+
+      <textarea id="videoCaption" placeholder="Tulis deskripsi atau #hashtag video Anda..."></textarea>
+    </div>
+
+    <div>
+      <button class="btn-submit" id="uploadBtn" onclick="uploadVideoToDrive()">Posting Sekarang</button>
+      <div class="status-msg" id="uploadStatus"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbycXqc0XdNheA8Z5wPagETzgrn2cW1AA8hewZyb1nTQSAIT7o4MazvJ1oecDUgev04u/exec';
+
+  let selectedFile = null;
+  let isMuted = true;
+
+  const fallbackVideos = [
+    {
+      name: 'Demo_Video_1.mp4',
+      description: 'Contoh feed vertikal. Isi APPS_SCRIPT_URL lalu tekan (+) untuk upload ke Google Drive. #tokdrive #fyp',
+      streamUrl: 'https://assets.mixkit.co/videos/preview/mixkit-girl-in-neon-light-1282-large.mp4',
+      driveUrl: 'https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv',
+      isTooLarge: false
+    },
+    {
+      name: 'Demo_Video_2.mp4',
+      description: 'Geser ke atas atau bawah untuk berpindah video seperti TikTok! #verticalvideo',
+      streamUrl: 'https://assets.mixkit.co/videos/preview/mixkit-tree-with-yellow-flowers-1173-large.mp4',
+      driveUrl: 'https://drive.google.com/drive/folders/1CwH9NSHuXnGvPcELFm1MkJmajx-4O0Cv',
+      isTooLarge: false
+    }
+  ];
+
+  async function loadVideos() {
+    const loader = document.getElementById('loaderScreen');
+    const loaderText = document.getElementById('loaderText');
+    loader.style.display = 'flex';
+    loaderText.textContent = 'Memuat video dari Google Drive...';
+
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DISINI') {
+      renderFeed(fallbackVideos);
+      loader.style.display = 'none';
+      return;
+    }
+
+    try {
+      const response = await fetch(APPS_SCRIPT_URL);
+      const data = await response.json();
+
+      if (data.status === 'success' && Array.isArray(data.videos) && data.videos.length > 0) {
+        renderFeed(data.videos);
+      } else if (data.status === 'error') {
+        alert('Error dari Apps Script: ' + data.message);
+        renderFeed(fallbackVideos);
+      } else {
+        renderFeed(fallbackVideos);
+      }
+    } catch (error) {
+      console.error('Gagal mengambil video dari Drive:', error);
+      renderFeed(fallbackVideos);
+    } finally {
+      loader.style.display = 'none';
+    }
+  }
+
+  function renderFeed(videos) {
+    const feed = document.getElementById('videoFeed');
+    feed.innerHTML = '';
+
+    videos.forEach((vid, index) => {
+      const card = document.createElement('div');
+      card.className = 'video-card paused';
+
+      let playerHtml = '';
+      if (vid.isTooLarge && vid.previewUrl) {
+        playerHtml = `<iframe class="drive-embed" src="${vid.previewUrl}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+      } else {
+        playerHtml = `
+          <video src="${vid.streamUrl}" loop playsinline preload="metadata" ${isMuted ? 'muted' : ''}></video>
+          <i class="fa-solid fa-play play-overlay"></i>
+          <div class="error-banner" id="err-${index}">
+            <i class="fa-solid fa-circle-exclamation fa-2x" style="color:#fe2c55;"></i>
+            <p style="font-size:14px;">Video tidak dapat diputar di browser ini (cek format MP4 H.264 atau ukuran file).</p>
+            ${vid.driveUrl ? `<a href="${vid.driveUrl}" target="_blank">Buka langsung di Google Drive</a>` : ''}
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        ${playerHtml}
+        <div class="right-sidebar">
+          <div class="avatar-circle">TD</div>
+          <button class="action-btn" onclick="toggleLike(this)">
+            <i class="fa-solid fa-heart"></i>
+            <span>${120 + index * 15}</span>
+          </button>
+          <button class="action-btn" onclick="alert('Komentar tersimpan di sesi ini.')">
+            <i class="fa-solid fa-comment-dots"></i>
+            <span>${14 + index}</span>
+          </button>
+          <button class="action-btn" onclick="copyVideoLink('${vid.driveUrl || vid.streamUrl}')">
+            <i class="fa-solid fa-share"></i>
+            <span>Bagikan</span>
+          </button>
+          <div class="disc-spin">
+            <i class="fa-solid fa-music" style="font-size:14px;"></i>
+          </div>
+        </div>
+
+        <div class="video-info">
+          <h4>@drive_creator</h4>
+          <p>${escapeHtml(vid.description || vid.name)}</p>
+          <div class="music-ticker">
+            <i class="fa-solid fa-music"></i>
+            <span>Suara asli - ${escapeHtml(vid.name)}</span>
+          </div>
+        </div>
+      `;
+
+      const videoEl = card.querySelector('video');
+      if (videoEl) {
+        videoEl.addEventListener('error', () => {
+          const errBox = card.querySelector('.error-banner');
+          if (errBox) errBox.classList.add('show');
+        });
+
+        videoEl.addEventListener('click', () => {
+          if (videoEl.paused) {
+            videoEl.play().catch(() => {});
+            card.classList.remove('paused');
+          } else {
+            videoEl.pause();
+            card.classList.add('paused');
+          }
+        });
+      }
+
+      feed.appendChild(card);
+    });
+
+    setupAutoPlayObserver();
+  }
+
+  function setupAutoPlayObserver() {
+    const cards = document.querySelectorAll('.video-card');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const video = entry.target.querySelector('video');
+        if (!video) return;
+
+        if (entry.isIntersecting) {
+          video.muted = isMuted;
+          video.currentTime = 0;
+          video.play().then(() => {
+            entry.target.classList.remove('paused');
+          }).catch(() => {
+            video.muted = true;
+            video.play().then(() => {
+              entry.target.classList.remove('paused');
+            }).catch(() => {
+              entry.target.classList.add('paused');
+            });
+          });
+        } else {
+          video.pause();
+          entry.target.classList.add('paused');
+        }
+      });
+    }, { threshold: 0.7 });
+
+    cards.forEach(card => observer.observe(card));
+  }
+
+  function toggleLike(btn) {
+    btn.classList.toggle('liked');
+    const countSpan = btn.querySelector('span');
+    let count = parseInt(countSpan.textContent, 10);
+    countSpan.textContent = btn.classList.contains('liked') ? count + 1 : count - 1;
+  }
+
+  function toggleMuteAll() {
+    isMuted = !isMuted;
+    document.querySelectorAll('video').forEach(v => {
+      v.muted = isMuted;
+      if (!isMuted && !v.closest('.video-card').classList.contains('paused')) {
+        v.play().catch(() => {});
+      }
+    });
+    const icon = document.getElementById('globalMuteIcon');
+    const text = document.getElementById('globalMuteText');
+    icon.className = isMuted ? 'fa-solid fa-volume-xmark' : 'fa-solid fa-volume-high';
+    text.textContent = isMuted ? 'Suara Off' : 'Suara On';
+  }
+
+  function copyVideoLink(url) {
+    navigator.clipboard.writeText(url).then(() => {
+      alert('Link video berhasil disalin!');
+    }).catch(() => {
+      prompt('Salin link berikut:', url);
+    });
+  }
+
+  function openUploadModal() {
+    document.getElementById('uploadModal').classList.add('open');
+  }
+
+  function closeUploadModal() {
+    document.getElementById('uploadModal').classList.remove('open');
+    document.getElementById('uploadStatus').textContent = '';
+  }
+
+  function handleFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    selectedFile = file;
+    document.getElementById('fileNameLabel').textContent =
+      file.name + ' (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB)';
+
+    const preview = document.getElementById('previewVideo');
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+  }
+
+  function uploadVideoToDrive() {
+    if (!selectedFile) {
+      alert('Pilih file video terlebih dahulu!');
+      return;
+    }
+
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL === 'PASTE_URL_WEB_APP_ANDA_DISINI') {
+      alert('Harap isi APPS_SCRIPT_URL dengan URL Web App Google Apps Script Anda.');
+      return;
+    }
+
+    const btn = document.getElementById('uploadBtn');
+    const status = document.getElementById('uploadStatus');
+    const caption = document.getElementById('videoCaption').value;
+
+    btn.disabled = true;
+    status.textContent = 'Mengunggah video ke Google Drive...';
+
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      const base64Data = e.target.result.split(',')[1];
+
+      try {
+        const response = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            fileName: selectedFile.name,
+            mimeType: selectedFile.type || 'video/mp4',
+            caption: caption,
+            base64: base64Data
+          })
+        });
+
+        const result = await response.json();
+
+        if (result.status === 'success') {
+          status.textContent = 'Berhasil tersimpan di Google Drive!';
+          setTimeout(() => {
+            closeUploadModal();
+            selectedFile = null;
+            document.getElementById('fileNameLabel').textContent = 'Ketuk untuk pilih video (MP4 H.264 / WebM)';
+            document.getElementById('previewVideo').style.display = 'none';
+            document.getElementById('videoCaption').value = '';
+            loadVideos();
+          }, 1000);
+        } else {
+          status.textContent = 'Gagal upload: ' + result.message;
+        }
+      } catch (err) {
+        status.textContent = 'Terjadi kesalahan koneksi saat mengunggah.';
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    reader.readAsDataURL(selectedFile);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  loadVideos();
+</script>
+
+</body>
+</html>
