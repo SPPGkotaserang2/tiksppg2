@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3 Layar Otomatis</title>
+  <title>3 Layar Otomatis + Ujian AI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -29,6 +29,7 @@
               cyan: '#22d3ee',
               pink: '#f43f5e',
               emerald: '#10b981',
+              violet: '#8b5cf6',
             },
           },
         },
@@ -60,9 +61,9 @@
 </head>
 
 <body class="bg-surface-950 text-slate-100 font-sans antialiased w-screen h-screen overflow-hidden p-2">
-  <main class="w-full h-full grid grid-cols-1 md:grid-cols-3 gap-2">
+  <main id="main-grid" class="w-full h-full grid grid-cols-1 md:grid-cols-3 gap-2">
     <!-- ==================== LAYAR KIRI ==================== -->
-    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+    <section id="side-left-section" class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
       <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-end gap-1">
         <button
           id="reload-left-btn"
@@ -98,22 +99,35 @@
       </div>
     </section>
 
-    <!-- ==================== LAYAR TENGAH (TIKTOK OTOMATIS + ADZAN) ==================== -->
-    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+    <!-- ==================== LAYAR TENGAH (TIKTOK OTOMATIS + UJIAN AI + ADZAN & MEDIA) ==================== -->
+    <section id="center-stage-section" class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
       <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1.5 min-w-0">
           <span
             id="queue-indicator"
-            title="Klik 2x untuk kelola link TikTok & Adzan"
+            title="Klik 2x untuk kelola link TikTok, Adzan & Media YouTube"
             class="text-[11px] font-mono text-slate-300 hover:text-accent-cyan cursor-pointer select-none px-1 py-0.5 rounded transition shrink-0"
           >0/0</span>
           <span
             id="prayer-schedule-pill"
-            title="Jadwal Sholat Wilayah Serang (WIB)"
+            title="Jadwal Sholat & Media Wilayah Serang (WIB)"
             class="text-[10px] font-mono text-slate-400 truncate hidden sm:inline"
           >Serang</span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
+          <span
+            id="quiz-cycle-pill"
+            title="Hitung mundur menuju sesi Ujian AI 3 menit"
+            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30"
+          >Ujian 05:00</span>
+          <button
+            id="external-sound-hold-btn"
+            type="button"
+            title="Jeda TikTok saat ada suara lain di luar, klik lagi untuk lanjut"
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-800 text-slate-300 border border-surface-700 hover:bg-surface-700 transition cursor-pointer"
+          >
+            ⏸ Suara Lain
+          </button>
           <button
             id="force-sound-btn"
             type="button"
@@ -148,6 +162,23 @@
       <div class="relative flex-1 min-h-0 w-full bg-surface-950 flex items-center justify-center overflow-hidden">
         <div id="tiktok-player-host" class="w-full h-full flex items-center justify-center"></div>
 
+        <!-- Banner Jeda Saat Ada Suara Lain -->
+        <div
+          id="external-sound-pause-banner"
+          class="hidden absolute inset-0 bg-surface-950/95 z-15 flex flex-col items-center justify-center gap-3 p-4 text-center"
+        >
+          <p class="text-xs font-semibold text-amber-300">
+            TikTok Dijeda — Menunggu suara adzan / suara lain selesai
+          </p>
+          <button
+            id="resume-after-external-sound-btn"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg bg-accent-emerald hover:bg-emerald-400 text-surface-950 text-xs font-semibold transition cursor-pointer"
+          >
+            ▶ Lanjutkan Putar TikTok
+          </button>
+        </div>
+
         <!-- Banner Paksa Izinkan Suara Jika Browser Menahan Audio Autoplay -->
         <button
           id="audio-unlock-pill"
@@ -157,7 +188,112 @@
           <span>🔊 Ketuk untuk Paksa Suara Video Aktif</span>
         </button>
 
-        <!-- Overlay Putar Adzan Saat Waktu Sholat -->
+        <!-- ==================== OVERLAY 1 LAYAR PENUH: UJIAN AI (SD - S3) ==================== -->
+        <div
+          id="quiz-overlay"
+          class="hidden absolute inset-0 bg-surface-950 z-25 flex flex-col overflow-hidden"
+        >
+          <!-- Top Bar Ujian -->
+          <div class="h-10 shrink-0 px-3 bg-violet-950/60 border-b border-violet-500/30 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-violet-400 animate-pulse shrink-0"></span>
+              <span class="text-xs font-bold text-violet-200 truncate">
+                UJIAN AKADEMIK AI (SD – S3)
+              </span>
+              <span
+                id="quiz-level-badge"
+                class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/40 shrink-0"
+              >
+                SMA
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-900 border border-surface-700 text-[11px] font-mono">
+                <span class="text-slate-400">Sesi:</span>
+                <span id="quiz-session-timer" class="text-accent-emerald font-bold">03:00</span>
+              </div>
+              <div class="flex items-center gap-1 px-2 py-0.5 rounded bg-surface-900 border border-surface-700 text-[11px] font-mono">
+                <span class="text-slate-400">Skor:</span>
+                <span id="quiz-score-display" class="text-amber-300 font-bold">0</span>
+              </div>
+              <button
+                id="skip-quiz-session-btn"
+                type="button"
+                class="px-2 py-0.5 rounded bg-surface-800 hover:bg-surface-700 text-[10px] font-semibold text-slate-300 border border-surface-600 transition cursor-pointer"
+              >
+                Kembali TikTok
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar Hitung Mundur 15 Detik Per Soal -->
+          <div class="w-full h-1.5 shrink-0 bg-surface-900 overflow-hidden">
+            <div
+              id="quiz-question-bar"
+              class="h-full bg-gradient-to-r from-accent-emerald via-amber-400 to-accent-pink transition-[width] duration-200 ease-linear w-full"
+            ></div>
+          </div>
+
+          <!-- Area Konten Soal -->
+          <div class="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col items-center justify-center">
+            <div class="w-full max-w-2xl bg-surface-900/95 border border-surface-700 rounded-2xl p-4 md:p-6 shadow-2xl space-y-4">
+              <!-- Header Kartu Soal -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-surface-800 pb-3">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span
+                    id="quiz-question-number"
+                    class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-violet-500/20 text-violet-300 border border-violet-500/30"
+                  >
+                    Soal #1
+                  </span>
+                  <span
+                    id="quiz-subject-badge"
+                    class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-surface-800 text-slate-200 border border-surface-700"
+                  >
+                    Matematika
+                  </span>
+                  <span
+                    id="quiz-ai-source-badge"
+                    class="text-[10px] font-mono px-2 py-0.5 rounded bg-accent-emerald/15 text-accent-emerald border border-accent-emerald/30"
+                  >
+                    AI Generator
+                  </span>
+                </div>
+
+                <!-- Timer 15 Detik -->
+                <div
+                  id="quiz-countdown-pill"
+                  class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-sm font-extrabold"
+                >
+                  <span>⏱</span>
+                  <span id="quiz-question-timer">15d</span>
+                </div>
+              </div>
+
+              <!-- Teks Pertanyaan -->
+              <div class="space-y-1.5">
+                <p
+                  id="quiz-question-text"
+                  class="text-base md:text-lg font-semibold text-white leading-relaxed"
+                >
+                  Memuat pertanyaan AI...
+                </p>
+              </div>
+
+              <!-- Pilihan Jawaban A, B, C, D -->
+              <div id="quiz-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1"></div>
+
+              <!-- Umpan Balik / Pembahasan Singkat -->
+              <div
+                id="quiz-feedback-box"
+                class="hidden p-3 rounded-xl border text-xs leading-relaxed"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overlay 1 Layar Penuh Saat Memutar Adzan / Lagu Indonesia / Tadarusan / Dzikir -->
         <div
           id="adzan-player-overlay"
           class="hidden absolute inset-0 bg-surface-950 z-20 flex flex-col"
@@ -174,7 +310,7 @@
               type="button"
               class="px-2 py-0.5 rounded bg-surface-800 hover:bg-surface-700 text-[10px] font-semibold text-slate-200 border border-surface-600 transition cursor-pointer shrink-0"
             >
-              Selesai / Lanjut
+              Selesai / Lanjut TikTok
             </button>
           </div>
           <div id="adzan-youtube-host" class="flex-1 min-h-0 w-full bg-black flex items-center justify-center"></div>
@@ -239,7 +375,7 @@
     </section>
 
     <!-- ==================== LAYAR KANAN ==================== -->
-    <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
+    <section id="side-right-section" class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
       <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-end gap-1">
         <button
           id="reload-right-btn"
@@ -276,7 +412,7 @@
     </section>
   </main>
 
-  <!-- ==================== MODAL KODE AKSES & KELOLA TIKTOK / ADZAN ==================== -->
+  <!-- ==================== MODAL KODE AKSES & KELOLA TIKTOK / ADZAN / MEDIA ==================== -->
   <div
     id="access-modal"
     class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
@@ -321,6 +457,14 @@
         <h2 class="text-sm font-semibold text-white">Panel Admin • Wilayah Serang</h2>
         <div class="flex items-center gap-1.5">
           <button
+            id="test-quiz-now-btn"
+            type="button"
+            title="Mulai sesi ujian AI 3 menit sekarang"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 border border-violet-500/40 text-[11px] font-semibold transition cursor-pointer"
+          >
+            <span>▶ Tes Ujian AI</span>
+          </button>
+          <button
             id="remote-refresh-all-btn"
             type="button"
             title="Refresh halaman browser di semua perangkat"
@@ -341,7 +485,7 @@
         </div>
       </div>
 
-      <!-- Tab Pemisah Upload TikTok vs Adzan YouTube -->
+      <!-- Tab Pemisah Upload TikTok vs Adzan & Media YouTube -->
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-surface-950 border border-surface-800 shrink-0">
         <button
           id="tab-tiktok-btn"
@@ -355,7 +499,7 @@
           type="button"
           class="py-1.5 px-2 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
         >
-          Upload Adzan YouTube
+          Adzan & Media YouTube
         </button>
       </div>
 
@@ -390,13 +534,14 @@
         </div>
       </div>
 
-      <!-- Konten Tab Adzan YouTube per Waktu Sholat -->
+      <!-- Konten Tab Adzan & Media Terjadwal YouTube -->
       <div id="admin-adzan-panel" class="hidden space-y-2 overflow-y-auto pr-0.5">
         <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 bg-surface-950/80 px-2.5 py-1.5 rounded-lg border border-surface-800">
           <span>Lokasi: <strong class="text-slate-200">Kota Serang (WIB)</strong></span>
           <span id="admin-prayer-times-summary" class="font-mono text-[10px] text-accent-cyan"></span>
         </div>
 
+        <div id="media-schedule-rows" class="space-y-2"></div>
         <div id="adzan-prayer-rows" class="space-y-2"></div>
       </div>
 
@@ -457,7 +602,6 @@
       "https://www.tiktok.com/@sppgserang_/video/7677480832155651336?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
     ];
 
-    // Jadwal sholat wilayah Kota Serang (3 Desember 2026)
     const DEFAULT_SERANG_PRAYER_TIMES = {
       subuh: "04:09",
       dzuhur: "11:49",
@@ -466,7 +610,6 @@
       isya: "19:17",
     };
 
-    // Link YouTube Adzan berbeda untuk tiap waktu sholat (mendukung embed penuh)
     const DEFAULT_ADZAN_YOUTUBE_LINKS = {
       subuh: "https://www.youtube.com/watch?v=feA64wXhbjo",
       dzuhur: "https://www.youtube.com/watch?v=mU-c_2L-fG0",
@@ -474,6 +617,20 @@
       maghrib: "https://www.youtube.com/watch?v=6m9oB9yJ8C4",
       isya: "https://www.youtube.com/watch?v=2K_S6G-b_rI",
     };
+
+    const DEFAULT_SCHEDULED_MEDIA_LINKS = {
+      lagu_indonesia: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      tadarusan: "https://www.youtube.com/watch?v=feA64wXhbjo",
+      dzikir_pagi: "https://www.youtube.com/watch?v=mU-c_2L-fG0",
+      dzikir_sore: "https://www.youtube.com/watch?v=8rE1B6wF1bU",
+    };
+
+    const SCHEDULED_MEDIA_META = [
+      { key: "lagu_indonesia", label: "Lagu Indonesia", scheduleDesc: "Setiap hari jam 06:00 WIB" },
+      { key: "tadarusan", label: "Tadarusan", scheduleDesc: "Malam Jumat setelah Maghrib" },
+      { key: "dzikir_pagi", label: "Dzikir Pagi", scheduleDesc: "Setelah Subuh" },
+      { key: "dzikir_sore", label: "Dzikir Sore", scheduleDesc: "Setelah Ashar" },
+    ];
 
     const PRAYER_LABELS = [
       { key: "subuh", label: "Subuh" },
@@ -486,13 +643,19 @@
     const STORAGE_KEY_TIKTOK_LINKS = "three_screen_tiktok_links_v1";
     const STORAGE_KEY_SAVED_INDEX = "three_screen_saved_index_v1";
     const STORAGE_KEY_ADZAN_LINKS = "three_screen_adzan_youtube_v2";
+    const STORAGE_KEY_MEDIA_LINKS = "three_screen_scheduled_media_v1";
     const STORAGE_KEY_PRAYER_TIMES = "three_screen_serang_prayer_times_v2";
     const SESSION_KEY_HANDLED_RELOAD = "three_screen_handled_reload_nonce";
     const ACCESS_CODE = "0710123";
     const SIDE_SCREEN_URL = "https://menumbg-cyan.vercel.app/";
     const FALLBACK_DURATION_SEC = 20;
-    const ADZAN_FALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
+    const OVERLAY_FALLBACK_TIMEOUT_MS = 30 * 60 * 1000;
     const DEVICE_ID = `dev_${Math.random().toString(36).slice(2, 10)}`;
+
+    // ==================== KONFIGURASI SIKLUS UJIAN AI ====================
+    const QUIZ_INTERVAL_SEC = 5 * 60; // Setiap 5 menit (300 detik) pindah ke halaman ujian
+    const QUIZ_SESSION_DURATION_SEC = 3 * 60; // Durasi ujian 3 menit (180 detik)
+    const QUIZ_QUESTION_TIME_SEC = 15; // 15 detik hitung mundur per jawaban
 
     const playerState = {
       items: [],
@@ -516,23 +679,64 @@
       userInteracted: false,
       unmutePulseId: null,
       adzanLinks: { ...DEFAULT_ADZAN_YOUTUBE_LINKS },
+      mediaLinks: { ...DEFAULT_SCHEDULED_MEDIA_LINKS },
       prayerTimes: { ...DEFAULT_SERANG_PRAYER_TIMES },
-      activeAdzanPrayer: null,
+      activeOverlayMode: null, // null | 'quiz' | 'adzan' | 'lagu_indonesia' | 'tadarusan' | 'dzikir_pagi' | 'dzikir_sore'
+      externalSoundPaused: false,
       adzanTimeoutId: null,
-      lastTriggeredPrayerKey: null,
+      lastTriggeredScheduleId: null,
       activeAdminTab: "tiktok",
+    };
+
+    const quizState = {
+      nextQuizCountdownSec: QUIZ_INTERVAL_SEC,
+      cycleIntervalId: null,
+      sessionRemainingSec: QUIZ_SESSION_DURATION_SEC,
+      sessionIntervalId: null,
+      questionRemainingSec: QUIZ_QUESTION_TIME_SEC,
+      questionIntervalId: null,
+      nextQuestionTimeoutId: null,
+      questionCount: 0,
+      score: 0,
+      correctCount: 0,
+      currentQuestion: null,
+      answered: false,
+      usedSignatures: new Set(),
+      aiPrefetchQueue: [],
+      isFetchingAi: false,
     };
 
     const resolvedUrlCache = new Map();
 
     const dom = {
+      mainGrid: document.getElementById("main-grid"),
+      sideLeftSection: document.getElementById("side-left-section"),
+      sideRightSection: document.getElementById("side-right-section"),
       queueIndicator: document.getElementById("queue-indicator"),
       prayerSchedulePill: document.getElementById("prayer-schedule-pill"),
+      quizCyclePill: document.getElementById("quiz-cycle-pill"),
+      externalSoundHoldBtn: document.getElementById("external-sound-hold-btn"),
+      externalSoundPauseBanner: document.getElementById("external-sound-pause-banner"),
+      resumeAfterExternalSoundBtn: document.getElementById("resume-after-external-sound-btn"),
       forceSoundBtn: document.getElementById("force-sound-btn"),
       audioUnlockPill: document.getElementById("audio-unlock-pill"),
       syncToastBadge: document.getElementById("sync-toast-badge"),
       openTiktokExternal: document.getElementById("open-tiktok-external"),
       playerHost: document.getElementById("tiktok-player-host"),
+      quizOverlay: document.getElementById("quiz-overlay"),
+      quizLevelBadge: document.getElementById("quiz-level-badge"),
+      quizSessionTimer: document.getElementById("quiz-session-timer"),
+      quizScoreDisplay: document.getElementById("quiz-score-display"),
+      skipQuizSessionBtn: document.getElementById("skip-quiz-session-btn"),
+      quizQuestionBar: document.getElementById("quiz-question-bar"),
+      quizQuestionNumber: document.getElementById("quiz-question-number"),
+      quizSubjectBadge: document.getElementById("quiz-subject-badge"),
+      quizAiSourceBadge: document.getElementById("quiz-ai-source-badge"),
+      quizCountdownPill: document.getElementById("quiz-countdown-pill"),
+      quizQuestionTimer: document.getElementById("quiz-question-timer"),
+      quizQuestionText: document.getElementById("quiz-question-text"),
+      quizOptionsGrid: document.getElementById("quiz-options-grid"),
+      quizFeedbackBox: document.getElementById("quiz-feedback-box"),
       adzanPlayerOverlay: document.getElementById("adzan-player-overlay"),
       adzanBannerTitle: document.getElementById("adzan-banner-title"),
       adzanYoutubeHost: document.getElementById("adzan-youtube-host"),
@@ -560,12 +764,14 @@
       accessCodeInput: document.getElementById("access-code-input"),
       accessErrorMsg: document.getElementById("access-error-msg"),
       verifyCodeBtn: document.getElementById("verify-code-btn"),
+      testQuizNowBtn: document.getElementById("test-quiz-now-btn"),
       remoteRefreshAllBtn: document.getElementById("remote-refresh-all-btn"),
       tabTiktokBtn: document.getElementById("tab-tiktok-btn"),
       tabAdzanBtn: document.getElementById("tab-adzan-btn"),
       adminTiktokPanel: document.getElementById("admin-tiktok-panel"),
       adminAdzanPanel: document.getElementById("admin-adzan-panel"),
       adminPrayerTimesSummary: document.getElementById("admin-prayer-times-summary"),
+      mediaScheduleRows: document.getElementById("media-schedule-rows"),
       adzanPrayerRows: document.getElementById("adzan-prayer-rows"),
       singleTiktokInput: document.getElementById("single-tiktok-input"),
       addSingleLinkBtn: document.getElementById("add-single-link-btn"),
@@ -574,6 +780,776 @@
       resetDefaultLinksBtn: document.getElementById("reset-default-links-btn"),
       saveTiktokLinksBtn: document.getElementById("save-tiktok-links-btn"),
     };
+
+    // ==================== MESIN SOAL AI MULTI-JENJANG (SD SAMPAI S3) ====================
+    const CURATED_MULTI_LEVEL_BANK = [
+      // SD
+      {
+        level: "SD",
+        subject: "Matematika Dasar",
+        question: "Ibu membeli 3 keranjang jeruk. Setiap keranjang berisi 14 buah jeruk. Jika 9 jeruk diberikan kepada tetangga, berapa sisa jeruk Ibu?",
+        options: ["33 buah", "35 buah", "42 buah", "31 buah"],
+        answerIndex: 0,
+        explanation: "3 × 14 = 42 buah jeruk, lalu dikurangi 9 = 33 buah.",
+      },
+      {
+        level: "SD",
+        subject: "IPA (Sains Dasar)",
+        question: "Perubahan wujud benda dari gas menjadi cair seperti terbentuknya titik-titik embun di pagi hari disebut...",
+        options: ["Mengembun", "Menyublim", "Menguap", "Mengkristal"],
+        answerIndex: 0,
+        explanation: "Gas uap air di udara dingin berubah menjadi titik air (mengembun/kondensasi).",
+      },
+      {
+        level: "SD",
+        subject: "IPS & Geografi",
+        question: "Garis khayal yang membelah Bumi menjadi belahan Bumi utara dan belahan Bumi selatan tepat pada 0° lintang adalah...",
+        options: ["Garis Khatulistiwa", "Garis Bujur Barat", "Garis Wallace", "Garis Webber"],
+        answerIndex: 0,
+        explanation: "Garis Khatulistiwa (Ekuator) terletak pada lintang 0°.",
+      },
+      // SMP
+      {
+        level: "SMP",
+        subject: "Fisika (Energi & Gerak)",
+        question: "Sebuah benda bermassa 4 kg bergerak dengan kecepatan 5 m/s. Berapakah besar energi kinetik benda tersebut?",
+        options: ["50 Joule", "20 Joule", "100 Joule", "40 Joule"],
+        answerIndex: 0,
+        explanation: "Ek = ½ × m × v² = ½ × 4 × 5² = 2 × 25 = 50 Joule.",
+      },
+      {
+        level: "SMP",
+        subject: "Biologi (Sistem Pernapasan)",
+        question: "Pertukaran gas oksigen (O₂) dan karbon dioksida (CO₂) secara difusi di dalam paru-paru terjadi pada bagian...",
+        options: ["Alveolus", "Trakea", "Bronkus", "Laring"],
+        answerIndex: 0,
+        explanation: "Alveolus memiliki dinding tipis yang dikelilingi kapiler darah untuk difusi O₂ dan CO₂.",
+      },
+      {
+        level: "SMP",
+        subject: "Aljabar",
+        question: "Jika 3x - 7 = 14, maka nilai dari 2x + 5 adalah...",
+        options: ["19", "14", "21", "17"],
+        answerIndex: 0,
+        explanation: "3x = 21 → x = 7. Maka 2(7) + 5 = 14 + 5 = 19.",
+      },
+      // SMA
+      {
+        level: "SMA",
+        subject: "Kimia (Stoikiometri & pH)",
+        question: "Berapakah nilai pH dari larutan asam kuat HCl dengan konsentrasi 0,001 M (10⁻³ M) pada suhu 25°C?",
+        options: ["3", "11", "4", "2"],
+        answerIndex: 0,
+        explanation: "HCl terionisasi sempurna: [H⁺] = 10⁻³ M → pH = -log(10⁻³) = 3.",
+      },
+      {
+        level: "SMA",
+        subject: "Kalkulus Dasar",
+        question: "Turunan pertama f'(x) dari fungsi f(x) = 4x³ - 5x² + 6x - 9 adalah...",
+        options: ["12x² - 10x + 6", "12x² - 5x + 6", "4x² - 10x + 6", "12x³ - 10x + 6"],
+        answerIndex: 0,
+        explanation: "f'(x) = 3·4x² - 2·5x + 6 = 12x² - 10x + 6.",
+      },
+      {
+        level: "SMA",
+        subject: "Ekonomi Makro",
+        question: "Kebijakan bank sentral untuk mengendalikan jumlah uang beredar dengan menaikkan tingkat suku bunga acuan disebut kebijakan...",
+        options: ["Moneter kontraktif", "Fiskal ekspansif", "Moneter ekspansif", "Subsidi silang"],
+        answerIndex: 0,
+        explanation: "Menaikkan suku bunga menekan jumlah uang beredar (tight money policy / moneter kontraktif).",
+      },
+      // S1 (Sarjana)
+      {
+        level: "S1",
+        subject: "Ilmu Komputer (Algoritma)",
+        question: "Kompleksitas waktu rata-rata (average time complexity) dari algoritma pencarian biner (Binary Search) pada array terurut berukuran n adalah...",
+        options: ["O(log n)", "O(n)", "O(n log n)", "O(1)"],
+        answerIndex: 0,
+        explanation: "Binary search membagi ruang pencarian menjadi dua di setiap langkah sehingga kompleksitasnya O(log n).",
+      },
+      {
+        level: "S1",
+        subject: "Statistika Inferensial",
+        question: "Dalam pengujian hipotesis statistik, kesalahan Tipe I (Type I Error / α) terjadi ketika peneliti...",
+        options: [
+          "Menolak H₀ padahal H₀ benar",
+          "Gagal menolak H₀ padahal H₀ salah",
+          "Menerima H₁ dan H₀ bersamaan",
+          "Menggunakan ukuran sampel terlalu besar",
+        ],
+        answerIndex: 0,
+        explanation: "Kesalahan Tipe I (false positive) adalah menolak hipotesis nol (H₀) yang sebenarnya benar.",
+      },
+      {
+        level: "S1",
+        subject: "Termodinamika Teknik",
+        question: "Hukum Kedua Termodinamika menyatakan bahwa dalam setiap proses spontan pada sistem terisolasi, besaran yang selalu meningkat atau tetap adalah...",
+        options: ["Entropi", "Entalpi", "Kapasitas kalor", "Tekanan parsial"],
+        answerIndex: 0,
+        explanation: "ΔS_semesta ≥ 0; entropi sistem terisolasi tidak pernah berkurang pada proses alami.",
+      },
+      // S2 (Magister)
+      {
+        level: "S2",
+        subject: "Ekonometrika Lanjut",
+        question: "Masalah pelanggaran asumsi klasik OLS di mana varians dari error term (εᵢ) tidak konstan di seluruh observasi disebut...",
+        options: ["Heteroskedastisitas", "Multikolinearitas", "Autokorelasi spasial", "Endogenitas instrumen"],
+        answerIndex: 0,
+        explanation: "Heteroskedastisitas terjadi ketika Var(εᵢ|Xᵢ) ≠ σ² (tidak homoskedastik).",
+      },
+      {
+        level: "S2",
+        subject: "Manajemen Strategis",
+        question: "Dalam kerangka VRIO (Barney), sumber daya perusahaan yang bernilai, langka, sulit ditiru, dan terorganisasi menghasilkan...",
+        options: [
+          "Keunggulan kompetitif berkelanjutan",
+          "Paritas kompetitif sementara",
+          "Kerugian kompetitif struktural",
+          "Monopoli regulasi jangka pendek",
+        ],
+        answerIndex: 0,
+        explanation: "Memenuhi seluruh elemen V-R-I-O menghasilkan Sustained Competitive Advantage.",
+      },
+      {
+        level: "S2",
+        subject: "Machine Learning & AI",
+        question: "Fungsi utama mekanisme Self-Attention pada arsitektur Transformer adalah...",
+        options: [
+          "Menghitung bobot relasi kontekstual antar seluruh token secara paralel",
+          "Mengurangi dimensi citra melalui operasi konvolusi lokal",
+          "Menghapus kebutuhan fungsi aktivasi non-linear",
+          "Menggantikan proses backpropagation dengan pencarian acak",
+        ],
+        answerIndex: 0,
+        explanation: "Self-attention memodelkan ketergantungan jarak jauh antar token melalui matriks Query, Key, dan Value.",
+      },
+      // S3 (Doktoral)
+      {
+        level: "S3",
+        subject: "Filsafat Ilmu & Epistemologi",
+        question: "Kriteria demarkasi ilmiah yang dikemukakan Karl Popper untuk membedakan sains dari pseudosains berlandaskan pada prinsip...",
+        options: ["Falsifiabilitas", "Verifikasionisme absolut", "Induktivisme naif", "Instrumentalisme pragmatis"],
+        answerIndex: 0,
+        explanation: "Menurut Popper, teori ilmiah harus dapat diuji dan berpotensi dibuktikan salah (falsifiable).",
+      },
+      {
+        level: "S3",
+        subject: "Fisika Teoretis & Kuantum",
+        question: "Teorema Noether menghubungkan setiap simetri kontinu dalam aksi suatu sistem fisika dengan adanya...",
+        options: [
+          "Hukum kekekalan yang bersesuaian",
+          "Keruntuhan fungsi gelombang instan",
+          "Singularitas ruang-waktu terbuka",
+          "Pelanggaran prinsip ketidakpastian",
+        ],
+        answerIndex: 0,
+        explanation: "Teorema Emmy Noether membuktikan korespondensi langsung antara simetri diferensiabel dan hukum kekekalan (energi, momentum, muatan).",
+      },
+      {
+        level: "S3",
+        subject: "Komputasi Teoretis",
+        question: "Dalam teori kompleksitas komputasi, masalah keputusan yang berada di NP dan memiliki sifat bahwa setiap masalah di NP dapat direduksi ke dalamnya dalam waktu polinomial disebut...",
+        options: ["NP-Complete", "P-Space Trivial", "Undecidable", "BPP-Bounded"],
+        answerIndex: 0,
+        explanation: "Masalah NP-Complete adalah masalah tersulit di kelas NP (NP-hard sekaligus anggota NP).",
+      },
+    ];
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // Generator soal algoritmik AI tak terbatas untuk tiap jenjang SD - S3
+    function synthesizeProceduralAiQuestion() {
+      const levels = ["SD", "SMP", "SMA", "S1", "S2", "S3"];
+      const chosenLevel = levels[randInt(0, levels.length - 1)];
+
+      if (chosenLevel === "SD") {
+        const a = randInt(12, 48);
+        const b = randInt(3, 9);
+        const c = randInt(5, 25);
+        const ans = a * b + c;
+        const distractors = [ans + b, ans - c, a + b * c].map((v) => `${v}`);
+        const options = shuffleArray([`${ans}`, ...new Set(distractors)].slice(0, 4));
+        while (options.length < 4) options.push(`${ans + options.length * 7}`);
+        return {
+          level: "SD",
+          subject: "Aritmetika Terapan",
+          question: `Sebuah perpustakaan sekolah menata ${a} rak buku. Setiap rak berisi ${b} buku cerita, lalu datang sumbangan ${c} buku baru. Total seluruh buku sekarang adalah...`,
+          options,
+          answerIndex: options.indexOf(`${ans}`),
+          explanation: `(${a} × ${b}) + ${c} = ${a * b} + ${c} = ${ans} buku.`,
+          sourceLabel: "AI Dinamis • SD",
+        };
+      }
+
+      if (chosenLevel === "SMP") {
+        const v = randInt(4, 15);
+        const t = randInt(3, 12);
+        const s = v * t;
+        const options = shuffleArray([`${s} meter`, `${s + v} meter`, `${Math.max(1, s - t)} meter`, `${v + t} meter`]);
+        return {
+          level: "SMP",
+          subject: "Fisika (GLB)",
+          question: `Sebuah sepeda bergerak lurus beraturan dengan kelajuan konstan ${v} m/s selama ${t} sekon. Jarak tempuh sepeda tersebut adalah...`,
+          options,
+          answerIndex: options.indexOf(`${s} meter`),
+          explanation: `s = v × t = ${v} m/s × ${t} s = ${s} meter.`,
+          sourceLabel: "AI Dinamis • SMP",
+        };
+      }
+
+      if (chosenLevel === "SMA") {
+        const a = randInt(2, 6);
+        const n = randInt(3, 5);
+        const xVal = randInt(1, 3);
+        const derivCoeff = a * n;
+        const derivPow = n - 1;
+        const ans = derivCoeff * Math.pow(xVal, derivPow);
+        const options = shuffleArray([
+          `${ans}`,
+          `${a * Math.pow(xVal, n)}`,
+          `${ans + derivCoeff}`,
+          `${Math.max(1, ans - a)}`,
+        ]);
+        return {
+          level: "SMA",
+          subject: "Matematika (Diferensial)",
+          question: `Diketahui fungsi f(x) = ${a}x^${n}. Nilai turunan pertama f'(${xVal}) adalah...`,
+          options,
+          answerIndex: options.indexOf(`${ans}`),
+          explanation: `f'(x) = ${derivCoeff}x^${derivPow} → f'(${xVal}) = ${derivCoeff}(${xVal}^${derivPow}) = ${ans}.`,
+          sourceLabel: "AI Dinamis • SMA",
+        };
+      }
+
+      if (chosenLevel === "S1") {
+        const bits = randInt(4, 10);
+        const states = Math.pow(2, bits);
+        const options = shuffleArray([
+          `${states} kombinasi`,
+          `${bits * 2} kombinasi`,
+          `${states / 2} kombinasi`,
+          `${bits * bits} kombinasi`,
+        ]);
+        return {
+          level: "S1",
+          subject: "Arsitektur Komputer",
+          question: `Berapa banyak nilai biner unik (state) yang dapat direpresentasikan oleh register selebar ${bits} bit tanpa tanda (unsigned)?`,
+          options,
+          answerIndex: options.indexOf(`${states} kombinasi`),
+          explanation: `Register n-bit merepresentasikan 2ⁿ keadaan unik: 2^${bits} = ${states} kombinasi (0 s.d. ${states - 1}).`,
+          sourceLabel: "AI Dinamis • S1",
+        };
+      }
+
+      if (chosenLevel === "S2") {
+        const n = [25, 36, 49, 64, 100][randInt(0, 4)];
+        const sd = [10, 12, 15, 20][randInt(0, 3)];
+        const se = +(sd / Math.sqrt(n)).toFixed(2);
+        const options = shuffleArray([
+          `${se}`,
+          `${+(sd / n).toFixed(2)}`,
+          `${+(sd * Math.sqrt(n)).toFixed(2)}`,
+          `${+(sd / 2).toFixed(2)}`,
+        ]);
+        return {
+          level: "S2",
+          subject: "Metodologi Riset Kuantitatif",
+          question: `Suatu sampel acak berukuran n = ${n} memiliki simpangan baku sampel s = ${sd}. Berapakah nilai Standard Error of the Mean (SEM)?`,
+          options,
+          answerIndex: options.indexOf(`${se}`),
+          explanation: `SEM = s / √n = ${sd} / √${n} = ${sd} / ${Math.sqrt(n)} = ${se}.`,
+          sourceLabel: "AI Dinamis • S2",
+        };
+      }
+
+      // S3
+      const dim = randInt(3, 6);
+      const rank = randInt(1, dim - 1);
+      const nullity = dim - rank;
+      const options = shuffleArray([
+        `${nullity}`,
+        `${dim + rank}`,
+        `${rank}`,
+        `${dim * rank}`,
+      ]);
+      return {
+        level: "S3",
+        subject: "Aljabar Linear Lanjut",
+        question: `Berdasarkan Teorema Rank-Nullity untuk transformasi linear T: ℝ^${dim} → ℝ^${dim}, jika dim(Image(T)) = ${rank}, maka dimensi kernel dim(Ker(T)) adalah...`,
+        options,
+        answerIndex: options.indexOf(`${nullity}`),
+        explanation: `dim(V) = rank(T) + nullity(T) → ${dim} = ${rank} + nullity(T) → nullity(T) = ${nullity}.`,
+        sourceLabel: "AI Dinamis • S3",
+      };
+    }
+
+    async function prefetchOpenAiCompatibleQuestionsIfAvailable() {
+      if (quizState.isFetchingAi || quizState.aiPrefetchQueue.length >= 6) return;
+      quizState.isFetchingAi = true;
+      try {
+        const levels = ["SD", "SMP", "SMA", "S1", "S2", "S3"];
+        const pickLevel = levels[randInt(0, levels.length - 1)];
+        const prompt = `Buatkan 1 soal pilihan ganda pendidikan tingkat ${pickLevel} dalam bahasa Indonesia beserta 4 opsi jawaban singkat, index jawaban benar (0-3), dan penjelasan 1 kalimat. Format JSON murni: {"level":"${pickLevel}","subject":"...","question":"...","options":["...","...","...","..."],"answerIndex":0,"explanation":"..."}`;
+        const res = await fetchWithTimeout(
+          `https://text.pollinations.ai/${encodeURIComponent(prompt)}?json=true&seed=${Date.now()}`,
+          {},
+          5000
+        );
+        if (res.ok) {
+          const text = await res.text();
+          const jsonMatch = text.match(/\{[\s\S]*\}/);
+          if (jsonMatch) {
+            const parsed = JSON.parse(jsonMatch[0]);
+            if (
+              parsed &&
+              typeof parsed.question === "string" &&
+              Array.isArray(parsed.options) &&
+              parsed.options.length === 4 &&
+              typeof parsed.answerIndex === "number" &&
+              parsed.answerIndex >= 0 &&
+              parsed.answerIndex <= 3
+            ) {
+              quizState.aiPrefetchQueue.push({
+                level: String(parsed.level || pickLevel).toUpperCase(),
+                subject: String(parsed.subject || "Pengetahuan Umum"),
+                question: parsed.question.trim(),
+                options: parsed.options.map((o) => String(o)),
+                answerIndex: parsed.answerIndex,
+                explanation: String(parsed.explanation || ""),
+                sourceLabel: "AI Cloud Live",
+              });
+            }
+          }
+        }
+      } catch {
+        // Fallback otomatis ke bank & generator AI lokal jika offline
+      } finally {
+        quizState.isFetchingAi = false;
+      }
+    }
+
+    function getNextAiQuestion() {
+      prefetchOpenAiCompatibleQuestionsIfAvailable();
+
+      if (quizState.aiPrefetchQueue.length > 0) {
+        const liveQ = quizState.aiPrefetchQueue.shift();
+        const sig = liveQ.question.slice(0, 60);
+        if (!quizState.usedSignatures.has(sig)) {
+          quizState.usedSignatures.add(sig);
+          return liveQ;
+        }
+      }
+
+      // Gabungkan variasi bank soal terkurasi (SD-S3) dan generator AI prosedural
+      const useProcedural = Math.random() < 0.45;
+      if (useProcedural) {
+        for (let i = 0; i < 6; i++) {
+          const procQ = synthesizeProceduralAiQuestion();
+          const sig = procQ.question.slice(0, 60);
+          if (!quizState.usedSignatures.has(sig)) {
+            quizState.usedSignatures.add(sig);
+            return procQ;
+          }
+        }
+      }
+
+      const unusedCurated = CURATED_MULTI_LEVEL_BANK.filter(
+        (q) => !quizState.usedSignatures.has(q.question.slice(0, 60))
+      );
+
+      if (unusedCurated.length > 0) {
+        const picked = unusedCurated[randInt(0, unusedCurated.length - 1)];
+        quizState.usedSignatures.add(picked.question.slice(0, 60));
+
+        // Acak urutan pilihan jawaban agar tetap menantang
+        const correctText = picked.options[picked.answerIndex];
+        const shuffledOptions = shuffleArray(picked.options);
+        return {
+          ...picked,
+          options: shuffledOptions,
+          answerIndex: shuffledOptions.indexOf(correctText),
+          sourceLabel: `AI Kurikulum • ${picked.level}`,
+        };
+      }
+
+      // Reset memori jika semua soal bank sudah tampil, lalu gabung prosedural
+      if (quizState.usedSignatures.size > 40) {
+        quizState.usedSignatures.clear();
+      }
+      return synthesizeProceduralAiQuestion();
+    }
+
+    function formatSecondsMMSS(totalSec) {
+      const safe = Math.max(0, Math.ceil(totalSec));
+      const m = String(Math.floor(safe / 60)).padStart(2, "0");
+      const s = String(safe % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateQuizCyclePillUI() {
+      if (!dom.quizCyclePill) return;
+      if (playerState.activeOverlayMode === "quiz") {
+        dom.quizCyclePill.textContent = `Ujian Aktif`;
+        dom.quizCyclePill.className =
+          "text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/30 text-violet-200 border border-violet-400/50";
+      } else {
+        dom.quizCyclePill.textContent = `Ujian ${formatSecondsMMSS(quizState.nextQuizCountdownSec)}`;
+        dom.quizCyclePill.className =
+          "text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30";
+      }
+    }
+
+    function clearQuizTimers() {
+      if (quizState.sessionIntervalId) {
+        clearInterval(quizState.sessionIntervalId);
+        quizState.sessionIntervalId = null;
+      }
+      if (quizState.questionIntervalId) {
+        clearInterval(quizState.questionIntervalId);
+        quizState.questionIntervalId = null;
+      }
+      if (quizState.nextQuestionTimeoutId) {
+        clearTimeout(quizState.nextQuestionTimeoutId);
+        quizState.nextQuestionTimeoutId = null;
+      }
+    }
+
+    function updateQuizQuestionTimerUI() {
+      const rem = Math.max(0, Math.ceil(quizState.questionRemainingSec));
+      if (dom.quizQuestionTimer) {
+        dom.quizQuestionTimer.textContent = `${rem}d`;
+      }
+      if (dom.quizQuestionBar) {
+        const pct = Math.max(0, Math.min(100, (quizState.questionRemainingSec / QUIZ_QUESTION_TIME_SEC) * 100));
+        dom.quizQuestionBar.style.width = `${pct}%`;
+      }
+      if (dom.quizCountdownPill) {
+        if (rem <= 5) {
+          dom.quizCountdownPill.className =
+            "flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-500/25 border border-rose-500/50 text-rose-300 font-mono text-sm font-extrabold animate-pulse";
+        } else {
+          dom.quizCountdownPill.className =
+            "flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono text-sm font-extrabold";
+        }
+      }
+    }
+
+    function finalizeQuizQuestion(selectedIndex = null, isTimeout = false) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+
+      if (quizState.questionIntervalId) {
+        clearInterval(quizState.questionIntervalId);
+        quizState.questionIntervalId = null;
+      }
+
+      const q = quizState.currentQuestion;
+      if (!q) return;
+
+      const isCorrect = !isTimeout && selectedIndex === q.answerIndex;
+      if (isCorrect) {
+        quizState.score += 100;
+        quizState.correctCount += 1;
+      }
+
+      if (dom.quizScoreDisplay) {
+        dom.quizScoreDisplay.textContent = `${quizState.score} (${quizState.correctCount}/${quizState.questionCount})`;
+      }
+
+      const optionButtons = dom.quizOptionsGrid.querySelectorAll("button[data-opt-idx]");
+      optionButtons.forEach((btn) => {
+        const idx = Number(btn.getAttribute("data-opt-idx"));
+        btn.disabled = true;
+        if (idx === q.answerIndex) {
+          btn.className =
+            "w-full text-left p-3 rounded-xl border-2 border-accent-emerald bg-accent-emerald/20 text-white text-sm font-semibold transition flex items-start gap-2.5";
+        } else if (idx === selectedIndex && !isCorrect) {
+          btn.className =
+            "w-full text-left p-3 rounded-xl border-2 border-accent-pink bg-accent-pink/20 text-rose-200 text-sm font-medium transition flex items-start gap-2.5";
+        } else {
+          btn.className =
+            "w-full text-left p-3 rounded-xl border border-surface-800 bg-surface-950/60 text-slate-500 text-sm transition flex items-start gap-2.5";
+        }
+      });
+
+      if (dom.quizFeedbackBox) {
+        dom.quizFeedbackBox.classList.remove("hidden");
+        if (isTimeout) {
+          dom.quizFeedbackBox.className =
+            "p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs leading-relaxed";
+          dom.quizFeedbackBox.innerHTML = `<strong>⏱ Waktu 15 detik habis!</strong> Jawaban benar: <strong>${q.options[q.answerIndex]}</strong>. ${q.explanation}`;
+        } else if (isCorrect) {
+          dom.quizFeedbackBox.className =
+            "p-3 rounded-xl border border-accent-emerald/40 bg-accent-emerald/10 text-emerald-200 text-xs leading-relaxed";
+          dom.quizFeedbackBox.innerHTML = `<strong>✅ Benar (+100 poin)!</strong> ${q.explanation}`;
+        } else {
+          dom.quizFeedbackBox.className =
+            "p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs leading-relaxed";
+          dom.quizFeedbackBox.innerHTML = `<strong>❌ Kurang tepat.</strong> Jawaban benar: <strong>${q.options[q.answerIndex]}</strong>. ${q.explanation}`;
+        }
+      }
+
+      // Lanjut ke soal berikutnya setelah 2.4 detik jeda pembahasan (selama sesi 3 menit masih berjalan)
+      quizState.nextQuestionTimeoutId = setTimeout(() => {
+        if (playerState.activeOverlayMode === "quiz" && quizState.sessionRemainingSec > 0) {
+          loadNextQuizQuestion();
+        }
+      }, 2400);
+    }
+
+    function loadNextQuizQuestion() {
+      if (playerState.activeOverlayMode !== "quiz") return;
+
+      if (quizState.questionIntervalId) {
+        clearInterval(quizState.questionIntervalId);
+        quizState.questionIntervalId = null;
+      }
+      if (quizState.nextQuestionTimeoutId) {
+        clearTimeout(quizState.nextQuestionTimeoutId);
+        quizState.nextQuestionTimeoutId = null;
+      }
+
+      const q = getNextAiQuestion();
+      quizState.currentQuestion = q;
+      quizState.questionCount += 1;
+      quizState.answered = false;
+      quizState.questionRemainingSec = QUIZ_QUESTION_TIME_SEC;
+
+      if (dom.quizLevelBadge) {
+        dom.quizLevelBadge.textContent = `Jenjang ${q.level}`;
+      }
+      if (dom.quizQuestionNumber) {
+        dom.quizQuestionNumber.textContent = `Soal #${quizState.questionCount}`;
+      }
+      if (dom.quizSubjectBadge) {
+        dom.quizSubjectBadge.textContent = q.subject;
+      }
+      if (dom.quizAiSourceBadge) {
+        dom.quizAiSourceBadge.textContent = q.sourceLabel || "AI Generator";
+      }
+      if (dom.quizQuestionText) {
+        dom.quizQuestionText.textContent = q.question;
+      }
+      if (dom.quizFeedbackBox) {
+        dom.quizFeedbackBox.classList.add("hidden");
+        dom.quizFeedbackBox.innerHTML = "";
+      }
+
+      const letters = ["A", "B", "C", "D"];
+      if (dom.quizOptionsGrid) {
+        dom.quizOptionsGrid.innerHTML = "";
+        q.options.forEach((optText, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("data-opt-idx", String(idx));
+          btn.className =
+            "w-full text-left p-3 rounded-xl border border-surface-700 bg-surface-950 hover:bg-surface-800 hover:border-violet-400 text-slate-100 text-sm font-medium transition cursor-pointer flex items-start gap-2.5";
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-lg bg-surface-800 border border-surface-700 text-xs font-bold text-accent-cyan flex items-center justify-center shrink-0">${letters[idx]}</span>
+            <span class="leading-snug">${optText}</span>
+          `;
+          btn.addEventListener("click", () => finalizeQuizQuestion(idx, false));
+          dom.quizOptionsGrid.appendChild(btn);
+        });
+      }
+
+      updateQuizQuestionTimerUI();
+
+      quizState.questionIntervalId = setInterval(() => {
+        if (playerState.activeOverlayMode !== "quiz" || quizState.answered) return;
+        quizState.questionRemainingSec -= 0.25;
+        updateQuizQuestionTimerUI();
+
+        if (quizState.questionRemainingSec <= 0) {
+          finalizeQuizQuestion(null, true);
+        }
+      }, 250);
+    }
+
+    function startQuizSession() {
+      // Jangan timpa jika Adzan / Tadarusan / Dzikir sedang aktif
+      if (playerState.activeOverlayMode && playerState.activeOverlayMode !== "quiz") {
+        quizState.nextQuizCountdownSec = QUIZ_INTERVAL_SEC;
+        updateQuizCyclePillUI();
+        return;
+      }
+
+      clearQuizTimers();
+      if (playerState.intervalId) {
+        clearInterval(playerState.intervalId);
+        playerState.intervalId = null;
+      }
+      sendPauseCommandToTikTok();
+
+      playerState.activeOverlayMode = "quiz";
+      syncScreenLayoutMode();
+
+      quizState.sessionRemainingSec = QUIZ_SESSION_DURATION_SEC;
+      quizState.questionCount = 0;
+      quizState.score = 0;
+      quizState.correctCount = 0;
+      quizState.answered = false;
+
+      if (dom.quizScoreDisplay) {
+        dom.quizScoreDisplay.textContent = "0 (0/0)";
+      }
+      if (dom.quizSessionTimer) {
+        dom.quizSessionTimer.textContent = formatSecondsMMSS(quizState.sessionRemainingSec);
+      }
+      if (dom.quizOverlay) {
+        dom.quizOverlay.classList.remove("hidden");
+      }
+
+      updateQuizCyclePillUI();
+      loadNextQuizQuestion();
+
+      quizState.sessionIntervalId = setInterval(() => {
+        quizState.sessionRemainingSec -= 1;
+        if (dom.quizSessionTimer) {
+          dom.quizSessionTimer.textContent = formatSecondsMMSS(quizState.sessionRemainingSec);
+        }
+
+        if (quizState.sessionRemainingSec <= 0) {
+          stopQuizSession(true);
+        }
+      }, 1000);
+    }
+
+    function stopQuizSession(resumeTikTok = true) {
+      clearQuizTimers();
+      quizState.nextQuizCountdownSec = QUIZ_INTERVAL_SEC;
+
+      if (dom.quizOverlay) {
+        dom.quizOverlay.classList.add("hidden");
+      }
+
+      if (playerState.activeOverlayMode === "quiz") {
+        playerState.activeOverlayMode = null;
+      }
+
+      syncScreenLayoutMode();
+      updateQuizCyclePillUI();
+
+      if (resumeTikTok && !playerState.activeOverlayMode && !playerState.externalSoundPaused && playerState.items.length > 0) {
+        ensureAutoplayEnabled();
+        sendPlayCommandToTikTok();
+        startCountdownTimer(playerState.videoDurationSec);
+        startUnmutePulse();
+      }
+    }
+
+    function startFiveMinuteQuizCycleWatcher() {
+      if (quizState.cycleIntervalId) {
+        clearInterval(quizState.cycleIntervalId);
+      }
+      quizState.nextQuizCountdownSec = QUIZ_INTERVAL_SEC;
+      updateQuizCyclePillUI();
+      prefetchOpenAiCompatibleQuestionsIfAvailable();
+
+      quizState.cycleIntervalId = setInterval(() => {
+        // Hitung mundur 5 menit berjalan saat layar utama TikTok aktif
+        if (playerState.activeOverlayMode !== null || playerState.externalSoundPaused) {
+          return;
+        }
+
+        quizState.nextQuizCountdownSec -= 1;
+        updateQuizCyclePillUI();
+
+        if (quizState.nextQuizCountdownSec <= 0) {
+          startQuizSession();
+        }
+      }, 1000);
+    }
+
+    // ==================== ATURAN 3 LAYAR (TIKTOK) VS 1 LAYAR (SELAIN TIKTOK) ====================
+    function syncScreenLayoutMode() {
+      const isSingleScreen = Boolean(playerState.activeOverlayMode);
+      if (dom.sideLeftSection) {
+        dom.sideLeftSection.classList.toggle("hidden", isSingleScreen);
+      }
+      if (dom.sideRightSection) {
+        dom.sideRightSection.classList.toggle("hidden", isSingleScreen);
+      }
+      if (dom.mainGrid) {
+        dom.mainGrid.className = isSingleScreen
+          ? "w-full h-full grid grid-cols-1 gap-2"
+          : "w-full h-full grid grid-cols-1 md:grid-cols-3 gap-2";
+      }
+    }
+
+    function sendPauseCommandToTikTok() {
+      const tiktokWin = playerState.currentIframe?.contentWindow;
+      if (!tiktokWin) return;
+      const payloads = [
+        { "x-tiktok-player": true, type: "pause" },
+        { event: "pause" },
+        { type: "pause" },
+      ];
+      for (const msg of payloads) {
+        try {
+          tiktokWin.postMessage(msg, "*");
+          tiktokWin.postMessage(JSON.stringify(msg), "*");
+        } catch {}
+      }
+    }
+
+    function sendPlayCommandToTikTok() {
+      const tiktokWin = playerState.currentIframe?.contentWindow;
+      if (!tiktokWin) return;
+      const payloads = [
+        { "x-tiktok-player": true, type: "play" },
+        { event: "play" },
+        { type: "play" },
+        { "x-tiktok-player": true, type: "unmute" },
+        { "x-tiktok-player": true, type: "setMuted", value: false },
+      ];
+      for (const msg of payloads) {
+        try {
+          tiktokWin.postMessage(msg, "*");
+          tiktokWin.postMessage(JSON.stringify(msg), "*");
+        } catch {}
+      }
+      startUnmutePulse();
+    }
+
+    function setExternalSoundHold(paused) {
+      playerState.externalSoundPaused = Boolean(paused);
+      if (dom.externalSoundPauseBanner) {
+        dom.externalSoundPauseBanner.classList.toggle("hidden", !playerState.externalSoundPaused);
+      }
+      if (dom.externalSoundHoldBtn) {
+        dom.externalSoundHoldBtn.textContent = playerState.externalSoundPaused
+          ? "▶ Lanjut TikTok"
+          : "⏸ Suara Lain";
+        dom.externalSoundHoldBtn.className = playerState.externalSoundPaused
+          ? "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50 transition cursor-pointer"
+          : "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-800 text-slate-300 border border-surface-700 hover:bg-surface-700 transition cursor-pointer";
+      }
+
+      if (playerState.externalSoundPaused) {
+        if (playerState.intervalId) {
+          clearInterval(playerState.intervalId);
+          playerState.intervalId = null;
+        }
+        sendPauseCommandToTikTok();
+      } else if (!playerState.activeOverlayMode) {
+        sendPlayCommandToTikTok();
+        if (playerState.autoNext && playerState.items.length > 0) {
+          startCountdownTimer(playerState.videoDurationSec);
+        }
+      }
+    }
 
     function showManagerStatus(text, isError = false) {
       if (!dom.managerStatusMsg) return;
@@ -596,12 +1572,14 @@
       }, 2800);
     }
 
-    // ==================== PAKSA SUARA AKTIF ====================
+    // ==================== PAKSA SUARA & AUTOPLAY AKTIF ====================
     function sendUnmuteCommandToPlayers() {
-      // 1. Perintah Unmute untuk TikTok Player
       const tiktokWin = playerState.currentIframe?.contentWindow;
-      if (tiktokWin) {
+      if (tiktokWin && !playerState.activeOverlayMode && !playerState.externalSoundPaused) {
         const tiktokPayloads = [
+          { "x-tiktok-player": true, type: "play" },
+          { event: "play" },
+          { type: "play" },
           { "x-tiktok-player": true, type: "unmute" },
           { "x-tiktok-player": true, type: "setMuted", value: false },
           { "x-tiktok-player": true, type: "setVolume", value: 1 },
@@ -616,7 +1594,6 @@
         }
       }
 
-      // 2. Perintah Unmute & Volume 100 untuk YouTube Adzan Player
       const ytWin = playerState.adzanIframe?.contentWindow;
       if (ytWin) {
         const ytCommands = [
@@ -641,7 +1618,7 @@
       playerState.unmutePulseId = setInterval(() => {
         attempts += 1;
         sendUnmuteCommandToPlayers();
-        if (attempts >= 8) {
+        if (attempts >= 12) {
           clearInterval(playerState.unmutePulseId);
           playerState.unmutePulseId = null;
         }
@@ -681,6 +1658,7 @@
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
+          weekday: "short",
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,
@@ -690,10 +1668,13 @@
         for (const p of parts) {
           map[p.type] = p.value;
         }
+        const weekdayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        const dayOfWeek = weekdayMap[map.weekday] ?? now.getDay();
         return {
           yyyy: map.year,
           mm: map.month,
           dd: map.day,
+          dayOfWeek,
           hm: `${map.hour}:${map.minute}`,
           dateKey: `${map.year}-${map.month}-${map.day}`,
         };
@@ -707,10 +1688,20 @@
           yyyy,
           mm,
           dd,
+          dayOfWeek: now.getDay(),
           hm: `${hh}:${min}`,
           dateKey: `${yyyy}-${mm}-${dd}`,
         };
       }
+    }
+
+    function addMinutesToHm(hmStr, offsetMinutes) {
+      const match = /^(\d{2}):(\d{2})$/.exec(String(hmStr || "").trim());
+      if (!match) return hmStr;
+      const totalMin = ((Number(match[1]) * 60 + Number(match[2]) + offsetMinutes) % 1440 + 1440) % 1440;
+      const h = String(Math.floor(totalMin / 60)).padStart(2, "0");
+      const m = String(totalMin % 60).padStart(2, "0");
+      return `${h}:${m}`;
     }
 
     function getHandledReloadNonce() {
@@ -768,6 +1759,40 @@
       } catch {}
     }
 
+    function loadSavedMediaLinks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_MEDIA_LINKS);
+        if (!raw) return { ...DEFAULT_SCHEDULED_MEDIA_LINKS };
+        const parsed = JSON.parse(raw);
+        return {
+          lagu_indonesia:
+            typeof parsed?.lagu_indonesia === "string" && parsed.lagu_indonesia.trim()
+              ? parsed.lagu_indonesia.trim()
+              : DEFAULT_SCHEDULED_MEDIA_LINKS.lagu_indonesia,
+          tadarusan:
+            typeof parsed?.tadarusan === "string" && parsed.tadarusan.trim()
+              ? parsed.tadarusan.trim()
+              : DEFAULT_SCHEDULED_MEDIA_LINKS.tadarusan,
+          dzikir_pagi:
+            typeof parsed?.dzikir_pagi === "string" && parsed.dzikir_pagi.trim()
+              ? parsed.dzikir_pagi.trim()
+              : DEFAULT_SCHEDULED_MEDIA_LINKS.dzikir_pagi,
+          dzikir_sore:
+            typeof parsed?.dzikir_sore === "string" && parsed.dzikir_sore.trim()
+              ? parsed.dzikir_sore.trim()
+              : DEFAULT_SCHEDULED_MEDIA_LINKS.dzikir_sore,
+        };
+      } catch {
+        return { ...DEFAULT_SCHEDULED_MEDIA_LINKS };
+      }
+    }
+
+    function saveMediaLinksToStorage(mediaObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY_MEDIA_LINKS, JSON.stringify(mediaObj));
+      } catch {}
+    }
+
     function loadSavedPrayerTimes() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_PRAYER_TIMES);
@@ -791,9 +1816,20 @@
       } catch {}
     }
 
+    function getDerivedMediaTimes() {
+      const pt = playerState.prayerTimes;
+      return {
+        lagu_indonesia: "06:00",
+        tadarusan: addMinutesToHm(pt.maghrib, 5),
+        dzikir_pagi: addMinutesToHm(pt.subuh, 5),
+        dzikir_sore: addMinutesToHm(pt.ashar, 5),
+      };
+    }
+
     function updatePrayerScheduleDisplay() {
       const pt = playerState.prayerTimes;
-      const summary = `Subuh ${pt.subuh} • Dzuhur ${pt.dzuhur} • Ashar ${pt.ashar} • Maghrib ${pt.maghrib} • Isya ${pt.isya}`;
+      const mt = getDerivedMediaTimes();
+      const summary = `Subuh ${pt.subuh} • Dzuhur ${pt.dzuhur} • Ashar ${pt.ashar} • Maghrib ${pt.maghrib} • Isya ${pt.isya} | Lagu 06:00 • Tadarusan (Mlm Jum) ${mt.tadarusan} • Dzikir Pagi ${mt.dzikir_pagi} • Dzikir Sore ${mt.dzikir_sore}`;
       if (dom.prayerSchedulePill) {
         dom.prayerSchedulePill.textContent = `Serang: ${pt.subuh} | ${pt.dzuhur} | ${pt.ashar} | ${pt.maghrib} | ${pt.isya}`;
       }
@@ -805,7 +1841,6 @@
     async function fetchSerangPrayerScheduleToday() {
       try {
         const { yyyy, mm, dd } = getSerangWibNowParts();
-        // ID Kota Serang (Banten) di MyQuran API = 1106
         const res = await fetchWithTimeout(`https://api.myquran.com/v2/sholat/jadwal/1106/${yyyy}/${mm}/${dd}`, {}, 4000);
         if (!res.ok) return;
         const json = await res.json();
@@ -824,7 +1859,7 @@
       } catch {}
     }
 
-    // ==================== YOUTUBE ADZAN ====================
+    // ==================== YOUTUBE ADZAN & MEDIA TERJADWAL ====================
     function extractYouTubeVideoId(input) {
       if (typeof input !== "string") return null;
       const trimmed = input.trim();
@@ -843,6 +1878,53 @@
     }
 
     function renderAdzanAdminInputs() {
+      const mt = getDerivedMediaTimes();
+
+      if (dom.mediaScheduleRows) {
+        dom.mediaScheduleRows.innerHTML = "";
+        for (const m of SCHEDULED_MEDIA_META) {
+          const linkVal = playerState.mediaLinks[m.key] || "";
+          const jamLabel = mt[m.key] || "";
+          const row = document.createElement("div");
+          row.className = "p-2 rounded-lg bg-surface-950 border border-accent-cyan/25 space-y-1.5";
+          row.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-white">${m.label} <span class="font-mono text-[10px] text-accent-cyan">(${m.scheduleDesc} • ${jamLabel})</span></span>
+              <button
+                type="button"
+                data-test-media="${m.key}"
+                class="px-2 py-0.5 rounded bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan border border-accent-cyan/30 text-[10px] font-semibold transition cursor-pointer"
+              >
+                ▶ Tes 1 Layar
+              </button>
+            </div>
+            <input
+              type="text"
+              data-media-key="${m.key}"
+              value="${linkVal.replace(/"/g, "&quot;")}"
+              placeholder="Tempel link YouTube ${m.label}..."
+              class="w-full px-2.5 py-1.5 rounded bg-surface-900 border border-surface-700 focus:border-accent-cyan focus:outline-none text-[11px] font-mono text-slate-200"
+            />
+          `;
+          dom.mediaScheduleRows.appendChild(row);
+        }
+
+        dom.mediaScheduleRows.querySelectorAll("[data-test-media]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.getAttribute("data-test-media");
+            const inputEl = dom.mediaScheduleRows.querySelector(`[data-media-key="${key}"]`);
+            const candidateUrl = inputEl ? inputEl.value.trim() : playerState.mediaLinks[key];
+            if (candidateUrl) {
+              playerState.mediaLinks[key] = candidateUrl;
+              saveMediaLinksToStorage(playerState.mediaLinks);
+            }
+            enforceActiveSound(true);
+            closeAccessModal();
+            playScheduledMedia(key);
+          });
+        });
+      }
+
       if (!dom.adzanPrayerRows) return;
       dom.adzanPrayerRows.innerHTML = "";
 
@@ -854,7 +1936,7 @@
         row.className = "p-2 rounded-lg bg-surface-950 border border-surface-800 space-y-1.5";
         row.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-white">${p.label} <span class="font-mono text-[11px] text-accent-cyan">(${timeStr} WIB)</span></span>
+            <span class="text-xs font-semibold text-white">Adzan ${p.label} <span class="font-mono text-[11px] text-accent-cyan">(${timeStr} WIB)</span></span>
             <button
               type="button"
               data-test-prayer="${p.key}"
@@ -903,13 +1985,32 @@
       return updated;
     }
 
-    function stopAdzanPlayback(resumeTikTok = true) {
+    function collectMediaLinksFromInputs() {
+      const updated = { ...playerState.mediaLinks };
+      if (dom.mediaScheduleRows) {
+        dom.mediaScheduleRows.querySelectorAll("[data-media-key]").forEach((input) => {
+          const key = input.getAttribute("data-media-key");
+          if (key) {
+            updated[key] = input.value.trim() || DEFAULT_SCHEDULED_MEDIA_LINKS[key];
+          }
+        });
+      }
+      return updated;
+    }
+
+    function stopOverlayPlayback(resumeTikTok = true) {
       if (playerState.adzanTimeoutId) {
         clearTimeout(playerState.adzanTimeoutId);
         playerState.adzanTimeoutId = null;
       }
-      playerState.activeAdzanPrayer = null;
+      if (playerState.activeOverlayMode === "quiz") {
+        stopQuizSession(resumeTikTok);
+        return;
+      }
+      playerState.activeOverlayMode = null;
       playerState.adzanIframe = null;
+      syncScreenLayoutMode();
+      updateQuizCyclePillUI();
 
       if (dom.adzanYoutubeHost) {
         dom.adzanYoutubeHost.innerHTML = "";
@@ -917,27 +2018,32 @@
       if (dom.adzanPlayerOverlay) {
         dom.adzanPlayerOverlay.classList.add("hidden");
       }
-      if (resumeTikTok && playerState.autoNext && playerState.items.length > 0) {
+      if (resumeTikTok && !playerState.externalSoundPaused && playerState.autoNext && playerState.items.length > 0) {
+        sendPlayCommandToTikTok();
         startCountdownTimer(playerState.videoDurationSec);
         startUnmutePulse();
       }
     }
 
-    function playAdzanForPrayer(prayerKey) {
-      const prayerMeta = PRAYER_LABELS.find((x) => x.key === prayerKey) || { key: prayerKey, label: prayerKey };
-      const rawLink = playerState.adzanLinks[prayerKey] || DEFAULT_ADZAN_YOUTUBE_LINKS[prayerKey];
+    function openYouTubeOneScreenOverlay({ modeKey, titleText, rawLink }) {
       const videoId = extractYouTubeVideoId(rawLink);
-      const timeStr = playerState.prayerTimes[prayerKey] || "";
-
-      stopAdzanPlayback(false);
+      if (playerState.activeOverlayMode === "quiz") {
+        stopQuizSession(false);
+      } else {
+        stopOverlayPlayback(false);
+      }
       if (playerState.intervalId) {
         clearInterval(playerState.intervalId);
         playerState.intervalId = null;
       }
+      sendPauseCommandToTikTok();
 
-      playerState.activeAdzanPrayer = prayerKey;
+      playerState.activeOverlayMode = modeKey;
+      syncScreenLayoutMode();
+      updateQuizCyclePillUI();
+
       if (dom.adzanBannerTitle) {
-        dom.adzanBannerTitle.textContent = `Adzan ${prayerMeta.label} (${timeStr} WIB) • Serang`;
+        dom.adzanBannerTitle.textContent = titleText;
       }
 
       if (dom.adzanYoutubeHost) {
@@ -952,7 +2058,7 @@
 
           const ytIframe = document.createElement("iframe");
           ytIframe.src = embedUrl;
-          ytIframe.title = `Adzan ${prayerMeta.label}`;
+          ytIframe.title = titleText;
           ytIframe.className = "w-full h-full border-0";
           ytIframe.allow =
             "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
@@ -961,7 +2067,6 @@
 
           ytIframe.addEventListener("load", () => {
             try {
-              // Subscribe event state YouTube agar tahu kapan adzan selesai
               ytIframe.contentWindow?.postMessage(
                 JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
                 "*"
@@ -975,7 +2080,7 @@
         } else {
           dom.adzanYoutubeHost.innerHTML = `
             <div class="p-4 text-center space-y-2">
-              <p class="text-xs text-rose-400">Link YouTube Adzan ${prayerMeta.label} belum valid.</p>
+              <p class="text-xs text-rose-400">Link YouTube untuk ${titleText} belum valid.</p>
               <a href="${rawLink || "https://www.youtube.com"}" target="_blank" rel="noopener noreferrer" class="inline-block px-3 py-1.5 rounded bg-accent-pink text-white text-xs font-semibold">
                 Buka di YouTube
               </a>
@@ -989,22 +2094,76 @@
       }
 
       playerState.adzanTimeoutId = setTimeout(() => {
-        stopAdzanPlayback(true);
-      }, ADZAN_FALLBACK_TIMEOUT_MS);
+        stopOverlayPlayback(true);
+      }, OVERLAY_FALLBACK_TIMEOUT_MS);
+    }
+
+    function playAdzanForPrayer(prayerKey) {
+      const prayerMeta = PRAYER_LABELS.find((x) => x.key === prayerKey) || { key: prayerKey, label: prayerKey };
+      const rawLink = playerState.adzanLinks[prayerKey] || DEFAULT_ADZAN_YOUTUBE_LINKS[prayerKey];
+      const timeStr = playerState.prayerTimes[prayerKey] || "";
+      openYouTubeOneScreenOverlay({
+        modeKey: "adzan",
+        titleText: `Adzan ${prayerMeta.label} (${timeStr} WIB) • 1 Layar`,
+        rawLink,
+      });
+    }
+
+    function playScheduledMedia(mediaKey) {
+      const meta = SCHEDULED_MEDIA_META.find((x) => x.key === mediaKey) || { key: mediaKey, label: mediaKey };
+      const rawLink = playerState.mediaLinks[mediaKey] || DEFAULT_SCHEDULED_MEDIA_LINKS[mediaKey];
+      openYouTubeOneScreenOverlay({
+        modeKey: mediaKey,
+        titleText: `${meta.label} • 1 Layar`,
+        rawLink,
+      });
     }
 
     function checkPrayerTimeSchedule() {
-      if (playerState.activeAdzanPrayer) return;
-      const { hm: currentHm, dateKey } = getSerangWibNowParts();
+      // Adzan & jadwal ibadah selalu mendapat prioritas tertinggi (bahkan jika ujian sedang berjalan)
+      const { hm: currentHm, dateKey, dayOfWeek } = getSerangWibNowParts();
+      const mt = getDerivedMediaTimes();
 
+      // 1. Cek waktu sholat (Adzan)
       for (const p of PRAYER_LABELS) {
         const targetHm = playerState.prayerTimes[p.key];
-        const triggerId = `${dateKey}_${p.key}_${targetHm}`;
-        if (targetHm === currentHm && playerState.lastTriggeredPrayerKey !== triggerId) {
-          playerState.lastTriggeredPrayerKey = triggerId;
+        const triggerId = `${dateKey}_adzan_${p.key}_${targetHm}`;
+        if (targetHm === currentHm && playerState.lastTriggeredScheduleId !== triggerId) {
+          playerState.lastTriggeredScheduleId = triggerId;
           playAdzanForPrayer(p.key);
-          break;
+          return;
         }
+      }
+
+      // 2. Lagu Indonesia setiap jam 06:00 WIB
+      const laguId = `${dateKey}_lagu_indonesia_06:00`;
+      if (currentHm === "06:00" && playerState.lastTriggeredScheduleId !== laguId) {
+        playerState.lastTriggeredScheduleId = laguId;
+        playScheduledMedia("lagu_indonesia");
+        return;
+      }
+
+      // 3. Tadarusan setiap malam Jumat setelah Maghrib (Kamis malam / dayOfWeek === 4 di WIB)
+      const tadarusanId = `${dateKey}_tadarusan_${mt.tadarusan}`;
+      if (dayOfWeek === 4 && currentHm === mt.tadarusan && playerState.lastTriggeredScheduleId !== tadarusanId) {
+        playerState.lastTriggeredScheduleId = tadarusanId;
+        playScheduledMedia("tadarusan");
+        return;
+      }
+
+      // 4. Dzikir Pagi setelah Subuh
+      const dzikirPagiId = `${dateKey}_dzikir_pagi_${mt.dzikir_pagi}`;
+      if (currentHm === mt.dzikir_pagi && playerState.lastTriggeredScheduleId !== dzikirPagiId) {
+        playerState.lastTriggeredScheduleId = dzikirPagiId;
+        playScheduledMedia("dzikir_pagi");
+        return;
+      }
+
+      // 5. Dzikir Sore setelah Ashar
+      const dzikirSoreId = `${dateKey}_dzikir_sore_${mt.dzikir_sore}`;
+      if (currentHm === mt.dzikir_sore && playerState.lastTriggeredScheduleId !== dzikirSoreId) {
+        playerState.lastTriggeredScheduleId = dzikirSoreId;
+        playScheduledMedia("dzikir_sore");
       }
     }
 
@@ -1032,6 +2191,7 @@
       if (playerState.isReloadingPage) return;
       playerState.isReloadingPage = true;
       clearAllTimers();
+      clearQuizTimers();
 
       if (Array.isArray(linksToCache) && linksToCache.length > 0) {
         saveLinksToLocalStorage(linksToCache);
@@ -1084,13 +2244,17 @@
       ]);
     }
 
-    async function syncLinksToFirestore(linksArray, { forceBrowserReload = false, adzanLinks = null } = {}) {
+    async function syncLinksToFirestore(
+      linksArray,
+      { forceBrowserReload = false, adzanLinks = null, mediaLinks = null } = {}
+    ) {
       const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       playerState.lastPlaySessionId = sessionId;
 
       const payload = {
         links: linksArray,
         adzanYoutubeLinks: adzanLinks || playerState.adzanLinks,
+        scheduledMediaLinks: mediaLinks || playerState.mediaLinks,
         playSessionId: sessionId,
         forceAutoplay: true,
         updatedBy: DEVICE_ID,
@@ -1173,9 +2337,20 @@
               isya: data.adzanYoutubeLinks.isya || playerState.adzanLinks.isya,
             };
             saveAdzanLinksToStorage(playerState.adzanLinks);
-            if (!dom.tiktokManagerStep.classList.contains("hidden") && playerState.activeAdminTab === "adzan") {
-              renderAdzanAdminInputs();
-            }
+          }
+
+          if (data?.scheduledMediaLinks && typeof data.scheduledMediaLinks === "object") {
+            playerState.mediaLinks = {
+              lagu_indonesia: data.scheduledMediaLinks.lagu_indonesia || playerState.mediaLinks.lagu_indonesia,
+              tadarusan: data.scheduledMediaLinks.tadarusan || playerState.mediaLinks.tadarusan,
+              dzikir_pagi: data.scheduledMediaLinks.dzikir_pagi || playerState.mediaLinks.dzikir_pagi,
+              dzikir_sore: data.scheduledMediaLinks.dzikir_sore || playerState.mediaLinks.dzikir_sore,
+            };
+            saveMediaLinksToStorage(playerState.mediaLinks);
+          }
+
+          if (!dom.tiktokManagerStep.classList.contains("hidden") && playerState.activeAdminTab === "adzan") {
+            renderAdzanAdminInputs();
           }
 
           if (remoteReloadNonce) {
@@ -1278,16 +2453,23 @@
 
       const linksToSave = lines.length > 0 ? lines : [...DEFAULT_TIKTOK_LINKS];
       const adzanToSave = collectAdzanLinksFromInputs();
+      const mediaToSave = collectMediaLinksFromInputs();
 
       playerState.adzanLinks = adzanToSave;
+      playerState.mediaLinks = mediaToSave;
       saveAdzanLinksToStorage(adzanToSave);
+      saveMediaLinksToStorage(mediaToSave);
 
       dom.bulkTiktokTextarea.value = linksToSave.join("\n");
       applyPlaylistLinks(linksToSave, { keepCurrentIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(linksToSave, { forceBrowserReload: false, adzanLinks: adzanToSave });
-        showManagerStatus(`Tersimpan & tersinkron (${linksToSave.length} TikTok + Adzan YouTube).`);
+        await syncLinksToFirestore(linksToSave, {
+          forceBrowserReload: false,
+          adzanLinks: adzanToSave,
+          mediaLinks: mediaToSave,
+        });
+        showManagerStatus(`Tersimpan & tersinkron (${linksToSave.length} TikTok + Adzan & Media YouTube).`);
       } catch (err) {
         console.error("Gagal simpan ke Firestore:", err);
         showManagerStatus("Tersimpan lokal. Gagal sinkron ke Firestore (cek koneksi/rules).", true);
@@ -1313,10 +2495,16 @@
         }
 
         const latestAdzan = collectAdzanLinksFromInputs();
+        const latestMedia = collectMediaLinksFromInputs();
         saveAdzanLinksToStorage(latestAdzan);
+        saveMediaLinksToStorage(latestMedia);
         saveLinksToLocalStorage(latestLinks);
         saveCurrentIndexToStorage(playerState.currentIndex);
-        await syncLinksToFirestore(latestLinks, { forceBrowserReload: true, adzanLinks: latestAdzan });
+        await syncLinksToFirestore(latestLinks, {
+          forceBrowserReload: true,
+          adzanLinks: latestAdzan,
+          mediaLinks: latestMedia,
+        });
 
         showManagerStatus("Perintah refresh terkirim ke semua perangkat. Memuat ulang...");
         setTimeout(() => {
@@ -1334,9 +2522,12 @@
     async function resetLinksToDefault() {
       const defaults = [...DEFAULT_TIKTOK_LINKS];
       const defaultAdzan = { ...DEFAULT_ADZAN_YOUTUBE_LINKS };
+      const defaultMedia = { ...DEFAULT_SCHEDULED_MEDIA_LINKS };
 
       playerState.adzanLinks = defaultAdzan;
+      playerState.mediaLinks = defaultMedia;
       saveAdzanLinksToStorage(defaultAdzan);
+      saveMediaLinksToStorage(defaultMedia);
       dom.bulkTiktokTextarea.value = defaults.join("\n");
       if (playerState.activeAdminTab === "adzan") {
         renderAdzanAdminInputs();
@@ -1344,7 +2535,11 @@
       applyPlaylistLinks(defaults, { keepCurrentIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(defaults, { forceBrowserReload: false, adzanLinks: defaultAdzan });
+        await syncLinksToFirestore(defaults, {
+          forceBrowserReload: false,
+          adzanLinks: defaultAdzan,
+          mediaLinks: defaultMedia,
+        });
         showManagerStatus("Dikembalikan ke default & tersinkron.");
       } catch (err) {
         console.error("Gagal reset di Firestore:", err);
@@ -1533,7 +2728,7 @@
     }
 
     function advanceWhenVideoFinished() {
-      if (playerState.advancing) return;
+      if (playerState.advancing || playerState.activeOverlayMode || playerState.externalSoundPaused) return;
       if (!playerState.autoNext || playerState.items.length <= 1) return;
       playerState.advancing = true;
       goToNextVideo();
@@ -1562,13 +2757,18 @@
 
       updateTimerUI();
 
-      if (!playerState.autoNext || playerState.items.length <= 1 || playerState.activeAdzanPrayer) {
+      if (
+        !playerState.autoNext ||
+        playerState.items.length <= 1 ||
+        playerState.activeOverlayMode ||
+        playerState.externalSoundPaused
+      ) {
         return;
       }
 
       const tickMs = 250;
       playerState.intervalId = setInterval(() => {
-        if (playerState.activeAdzanPrayer) return;
+        if (playerState.activeOverlayMode || playerState.externalSoundPaused) return;
         playerState.remainingSec -= tickMs / 1000;
         updateTimerUI();
 
@@ -1588,7 +2788,7 @@
     function handlePlayerMessage(event) {
       if (!event || typeof event.origin !== "string") return;
 
-      // 1. Tangkap event selesai dari YouTube Adzan Player
+      // 1. Tangkap event selesai dari YouTube (Adzan / Lagu Indonesia / Tadarusan / Dzikir)
       if (event.origin.includes("youtube.com") || event.origin.includes("youtube-nocookie.com")) {
         let ytData = event.data;
         if (typeof ytData === "string") {
@@ -1599,10 +2799,9 @@
           }
         }
         if (ytData && typeof ytData === "object") {
-          // playerState === 0 berarti video YouTube selesai (ENDED)
           const stateVal = ytData?.info?.playerState ?? ytData?.playerState;
-          if (stateVal === 0 && playerState.activeAdzanPrayer) {
-            stopAdzanPlayback(true);
+          if (stateVal === 0 && playerState.activeOverlayMode && playerState.activeOverlayMode !== "quiz") {
+            stopOverlayPlayback(true);
           }
         }
         return;
@@ -1657,9 +2856,18 @@
 
       const eventName = String(data.type || data.event || data.name || "").toLowerCase();
 
-      // Jika TikTok melaporkan status mute, paksa unmute kembali
       if (payload.muted === true || data.muted === true) {
         sendUnmuteCommandToPlayers();
+      }
+
+      // Paksa langsung play jika player melaporkan kondisi paused saat mode TikTok aktif
+      if (
+        (eventName.includes("pause") || payload.paused === true) &&
+        !playerState.activeOverlayMode &&
+        !playerState.externalSoundPaused &&
+        playerState.autoNext
+      ) {
+        sendPlayCommandToTikTok();
       }
 
       const isEndedEvent =
@@ -1677,6 +2885,10 @@
           updateTimerUI();
         }
         advanceWhenVideoFinished();
+        return;
+      }
+
+      if (playerState.activeOverlayMode || playerState.externalSoundPaused) {
         return;
       }
 
@@ -1729,7 +2941,7 @@
         iframe.title = `Video ${normalizedIndex + 1}`;
         iframe.className = "tiktok-clean-frame border-0 bg-surface-950";
         iframe.allow =
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+          "autoplay; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
         iframe.setAttribute("allowfullscreen", "true");
         iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         playerState.currentIframe = iframe;
@@ -1750,8 +2962,12 @@
             iframe.contentWindow?.postMessage(JSON.stringify({ type: "getDuration" }), "*");
           } catch {}
 
-          startUnmutePulse();
-          startCountdownTimer(null);
+          if (playerState.activeOverlayMode || playerState.externalSoundPaused) {
+            sendPauseCommandToTikTok();
+          } else {
+            sendPlayCommandToTikTok();
+            startCountdownTimer(null);
+          }
         });
 
         const handleEmbedFailure = () => {
@@ -1847,6 +3063,7 @@
       if (playerState.autoNext) {
         playerState.advancing = false;
         hideFallback();
+        sendPlayCommandToTikTok();
         startCountdownTimer(playerState.videoDurationSec);
       } else {
         clearAllTimers();
@@ -1864,7 +3081,6 @@
     function bindEvents() {
       window.addEventListener("message", handlePlayerMessage);
 
-      // Paksa aktifkan suara saat ada interaksi pengguna pertama kali di halaman
       ["pointerdown", "keydown", "click"].forEach((evtName) => {
         window.addEventListener(
           evtName,
@@ -1879,6 +3095,24 @@
         );
       });
 
+      dom.skipQuizSessionBtn.addEventListener("click", () => {
+        stopQuizSession(true);
+      });
+
+      dom.testQuizNowBtn.addEventListener("click", () => {
+        enforceActiveSound(true);
+        closeAccessModal();
+        startQuizSession();
+      });
+
+      dom.externalSoundHoldBtn.addEventListener("click", () => {
+        setExternalSoundHold(!playerState.externalSoundPaused);
+      });
+
+      dom.resumeAfterExternalSoundBtn.addEventListener("click", () => {
+        setExternalSoundHold(false);
+      });
+
       dom.forceSoundBtn.addEventListener("click", () => {
         enforceActiveSound(true);
       });
@@ -1888,7 +3122,7 @@
       });
 
       dom.closeAdzanBtn.addEventListener("click", () => {
-        stopAdzanPlayback(true);
+        stopOverlayPlayback(true);
       });
 
       dom.nextBtn.addEventListener("click", goToNextVideo);
@@ -1931,8 +3165,10 @@
       bindEvents();
       updateAutoplayButtonUI();
       enforceActiveSound(false);
+      syncScreenLayoutMode();
 
       playerState.adzanLinks = loadSavedAdzanLinks();
+      playerState.mediaLinks = loadSavedMediaLinks();
       playerState.prayerTimes = loadSavedPrayerTimes();
       updatePrayerScheduleDisplay();
       fetchSerangPrayerScheduleToday();
@@ -1948,6 +3184,9 @@
 
       checkPrayerTimeSchedule();
       setInterval(checkPrayerTimeSchedule, 5000);
+
+      // Jalankan siklus otomatis: setiap 5 menit pindah ke halaman ujian AI selama 3 menit
+      startFiveMinuteQuizCycleWatcher();
     }
 
     if (document.readyState === "loading") {
