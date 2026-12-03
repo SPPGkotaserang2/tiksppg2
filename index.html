@@ -107,6 +107,10 @@
           class="text-[11px] font-mono text-slate-300 hover:text-accent-cyan cursor-pointer select-none px-1 py-0.5 rounded transition"
         >0/0</span>
         <div class="flex items-center gap-1">
+          <span
+            id="sync-toast-badge"
+            class="hidden text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30"
+          >Sync</span>
           <a
             id="open-tiktok-external"
             href="https://www.tiktok.com"
@@ -266,15 +270,28 @@
       id="tiktok-manager-step"
       class="hidden w-full max-w-md bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3 max-h-[88vh] flex flex-col"
     >
-      <div class="flex items-center justify-between shrink-0">
+      <div class="flex items-center justify-between shrink-0 gap-2">
         <h2 class="text-sm font-semibold text-white">Link Video TikTok</h2>
-        <button
-          id="close-manager-btn"
-          type="button"
-          class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-surface-800 cursor-pointer"
-        >
-          ✕
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            id="remote-refresh-all-btn"
+            type="button"
+            title="Refresh data terbaru di semua perangkat"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan border border-accent-cyan/40 text-[11px] font-semibold transition cursor-pointer"
+          >
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Refresh Semua</span>
+          </button>
+          <button
+            id="close-manager-btn"
+            type="button"
+            class="text-slate-400 hover:text-white text-xs px-1.5 py-0.5 rounded bg-surface-800 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
@@ -320,7 +337,7 @@
           type="button"
           class="px-4 py-1.5 rounded-lg bg-accent-emerald hover:bg-emerald-400 text-surface-950 text-xs font-semibold transition cursor-pointer"
         >
-          Simpan
+          Simpan & Putar
         </button>
       </div>
     </div>
@@ -333,6 +350,7 @@
       getFirestore,
       doc,
       setDoc,
+      getDoc,
       onSnapshot,
       serverTimestamp,
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -365,6 +383,7 @@
     const ACCESS_CODE = "0710123";
     const SIDE_SCREEN_URL = "https://menumbg-cyan.vercel.app/";
     const FALLBACK_DURATION_SEC = 20;
+    const DEVICE_ID = `dev_${Math.random().toString(36).slice(2, 10)}`;
 
     const playerState = {
       items: [],
@@ -380,13 +399,16 @@
       loadTimeoutId: null,
       fallbackAdvanceId: null,
       currentIframe: null,
-      ignoreNextSnapshot: false,
+      lastPlaySessionId: null,
+      lastRefreshNonce: null,
+      syncBadgeTimeoutId: null,
     };
 
     const resolvedUrlCache = new Map();
 
     const dom = {
       queueIndicator: document.getElementById("queue-indicator"),
+      syncToastBadge: document.getElementById("sync-toast-badge"),
       openTiktokExternal: document.getElementById("open-tiktok-external"),
       playerHost: document.getElementById("tiktok-player-host"),
       fallbackOverlay: document.getElementById("tiktok-fallback-overlay"),
@@ -412,6 +434,7 @@
       accessCodeInput: document.getElementById("access-code-input"),
       accessErrorMsg: document.getElementById("access-error-msg"),
       verifyCodeBtn: document.getElementById("verify-code-btn"),
+      remoteRefreshAllBtn: document.getElementById("remote-refresh-all-btn"),
       singleTiktokInput: document.getElementById("single-tiktok-input"),
       addSingleLinkBtn: document.getElementById("add-single-link-btn"),
       bulkTiktokTextarea: document.getElementById("bulk-tiktok-textarea"),
@@ -419,6 +442,18 @@
       resetDefaultLinksBtn: document.getElementById("reset-default-links-btn"),
       saveTiktokLinksBtn: document.getElementById("save-tiktok-links-btn"),
     };
+
+    function showSyncBadge(label = "Sync") {
+      if (!dom.syncToastBadge) return;
+      dom.syncToastBadge.textContent = label;
+      dom.syncToastBadge.classList.remove("hidden");
+      if (playerState.syncBadgeTimeoutId) {
+        clearTimeout(playerState.syncBadgeTimeoutId);
+      }
+      playerState.syncBadgeTimeoutId = setTimeout(() => {
+        dom.syncToastBadge.classList.add("hidden");
+      }, 2800);
+    }
 
     function sanitizeLinks(rawList) {
       if (!Array.isArray(rawList)) return [];
@@ -443,25 +478,49 @@
       } catch {}
     }
 
-    async function syncLinksToFirestore(linksArray) {
-      playerState.ignoreNextSnapshot = true;
-      await setDoc(
-        playlistDocRef,
-        {
-          links: linksArray,
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+    function ensureAutoplayEnabled() {
+      if (!playerState.autoNext) {
+        playerState.autoNext = true;
+        updateAutoplayButtonUI();
+      }
     }
 
-    function applyPlaylistLinks(linksArray, { resetIndex = true } = {}) {
+    async function syncLinksToFirestore(linksArray, { isRefresh = false } = {}) {
+      const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      playerState.lastPlaySessionId = sessionId;
+
+      const payload = {
+        links: linksArray,
+        playSessionId: sessionId,
+        forceAutoplay: true,
+        updatedBy: DEVICE_ID,
+        updatedAt: serverTimestamp(),
+      };
+
+      if (isRefresh) {
+        const refreshNonce = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        playerState.lastRefreshNonce = refreshNonce;
+        payload.refreshNonce = refreshNonce;
+      }
+
+      await setDoc(playlistDocRef, payload, { merge: true });
+    }
+
+    function applyPlaylistLinks(linksArray, { resetIndex = true, forceAutoplay = false, reloadSides = false } = {}) {
       const cleaned = linksArray.length > 0 ? linksArray : [...DEFAULT_TIKTOK_LINKS];
       saveLinksToLocalStorage(cleaned);
       playerState.items = buildPlaylist(cleaned);
 
+      if (forceAutoplay) {
+        ensureAutoplayEnabled();
+      }
+
       if (!dom.tiktokManagerStep.classList.contains("hidden")) {
         dom.bulkTiktokTextarea.value = cleaned.join("\n");
+      }
+
+      if (reloadSides) {
+        reloadSideScreens("all");
       }
 
       const targetIndex = resetIndex
@@ -474,27 +533,54 @@
       onSnapshot(
         playlistDocRef,
         (snapshot) => {
-          if (playerState.ignoreNextSnapshot) {
-            playerState.ignoreNextSnapshot = false;
-            return;
-          }
-
           if (!snapshot.exists()) {
             const fallback = loadSavedLinks();
-            applyPlaylistLinks(fallback, { resetIndex: true });
+            applyPlaylistLinks(fallback, { resetIndex: true, forceAutoplay: true });
             return;
           }
 
           const data = snapshot.data();
           const remoteLinks = sanitizeLinks(data?.links);
-          if (remoteLinks.length > 0) {
-            const currentLinks = sanitizeLinks(playerState.items.map((item) => item.raw));
-            const isSame =
-              currentLinks.length === remoteLinks.length &&
-              currentLinks.every((val, idx) => val === remoteLinks[idx]);
+          const remoteSessionId = data?.playSessionId || null;
+          const remoteRefreshNonce = data?.refreshNonce || null;
+          const isFromOtherDevice = data?.updatedBy && data.updatedBy !== DEVICE_ID;
 
-            if (!isSame) {
-              applyPlaylistLinks(remoteLinks, { resetIndex: true });
+          const isNewRefresh =
+            Boolean(remoteRefreshNonce) && remoteRefreshNonce !== playerState.lastRefreshNonce;
+          const isNewSession =
+            Boolean(remoteSessionId) && remoteSessionId !== playerState.lastPlaySessionId;
+
+          if (remoteRefreshNonce) playerState.lastRefreshNonce = remoteRefreshNonce;
+          if (remoteSessionId) playerState.lastPlaySessionId = remoteSessionId;
+
+          const currentLinks = sanitizeLinks(playerState.items.map((item) => item.raw));
+          const linksChanged =
+            remoteLinks.length > 0 &&
+            (currentLinks.length !== remoteLinks.length ||
+              currentLinks.some((val, idx) => val !== remoteLinks[idx]));
+
+          if (isNewRefresh) {
+            const targetLinks = remoteLinks.length > 0 ? remoteLinks : loadSavedLinks();
+            applyPlaylistLinks(targetLinks, {
+              resetIndex: true,
+              forceAutoplay: true,
+              reloadSides: true,
+            });
+            if (isFromOtherDevice) {
+              showSyncBadge("Refresh Admin");
+            }
+            return;
+          }
+
+          if (linksChanged || isNewSession) {
+            const targetLinks = remoteLinks.length > 0 ? remoteLinks : loadSavedLinks();
+            applyPlaylistLinks(targetLinks, {
+              resetIndex: true,
+              forceAutoplay: data?.forceAutoplay !== false,
+              reloadSides: false,
+            });
+            if (isFromOtherDevice) {
+              showSyncBadge("Playlist Baru");
             }
           }
         },
@@ -552,7 +638,7 @@
       existing.push(link);
       dom.bulkTiktokTextarea.value = existing.join("\n");
       dom.singleTiktokInput.value = "";
-      dom.managerStatusMsg.textContent = "Link ditambahkan ke daftar. Klik Simpan untuk menyinkronkan.";
+      dom.managerStatusMsg.textContent = "Link ditambahkan ke daftar. Klik Simpan & Putar untuk menyinkronkan.";
       dom.managerStatusMsg.classList.remove("hidden");
     }
 
@@ -564,27 +650,70 @@
 
       const linksToSave = lines.length > 0 ? lines : [...DEFAULT_TIKTOK_LINKS];
       dom.bulkTiktokTextarea.value = linksToSave.join("\n");
-      applyPlaylistLinks(linksToSave, { resetIndex: true });
+      applyPlaylistLinks(linksToSave, { resetIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(linksToSave);
-        dom.managerStatusMsg.textContent = `Tersimpan & tersinkron (${linksToSave.length} video).`;
+        await syncLinksToFirestore(linksToSave, { isRefresh: false });
+        dom.managerStatusMsg.textContent = `Tersimpan & langsung diputar di semua perangkat (${linksToSave.length} video).`;
       } catch (err) {
         console.error("Gagal simpan ke Firestore:", err);
         dom.managerStatusMsg.textContent = `Tersimpan lokal (${linksToSave.length} video). Cek rules/koneksi Firestore.`;
       }
       dom.managerStatusMsg.classList.remove("hidden");
-      setTimeout(() => closeAccessModal(), 500);
+      setTimeout(() => closeAccessModal(), 550);
+    }
+
+    async function triggerRemoteRefreshAllDevices() {
+      const originalHtml = dom.remoteRefreshAllBtn.innerHTML;
+      dom.remoteRefreshAllBtn.disabled = true;
+      dom.remoteRefreshAllBtn.classList.add("opacity-60");
+
+      try {
+        // Ambil daftar terbaru di textarea atau dari server Firestore bila ada pembaruan
+        const textareaLines = dom.bulkTiktokTextarea.value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+
+        let latestLinks = textareaLines;
+        if (latestLinks.length === 0) {
+          const snap = await getDoc(playlistDocRef);
+          const serverLinks = snap.exists() ? sanitizeLinks(snap.data()?.links) : [];
+          latestLinks = serverLinks.length > 0 ? serverLinks : loadSavedLinks();
+        }
+
+        dom.bulkTiktokTextarea.value = latestLinks.join("\n");
+        resolvedUrlCache.clear();
+
+        applyPlaylistLinks(latestLinks, {
+          resetIndex: true,
+          forceAutoplay: true,
+          reloadSides: true,
+        });
+
+        await syncLinksToFirestore(latestLinks, { isRefresh: true });
+        dom.managerStatusMsg.textContent = "Data terbaru & refresh dikirim ke semua perangkat!";
+        dom.managerStatusMsg.classList.remove("hidden");
+        showSyncBadge("Refresh Terkirim");
+      } catch (err) {
+        console.error("Gagal refresh semua perangkat:", err);
+        dom.managerStatusMsg.textContent = "Refresh lokal berhasil. Gagal menyinkronkan ke server.";
+        dom.managerStatusMsg.classList.remove("hidden");
+      } finally {
+        dom.remoteRefreshAllBtn.disabled = false;
+        dom.remoteRefreshAllBtn.classList.remove("opacity-60");
+        dom.remoteRefreshAllBtn.innerHTML = originalHtml;
+      }
     }
 
     async function resetLinksToDefault() {
       const defaults = [...DEFAULT_TIKTOK_LINKS];
       dom.bulkTiktokTextarea.value = defaults.join("\n");
-      applyPlaylistLinks(defaults, { resetIndex: true });
+      applyPlaylistLinks(defaults, { resetIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(defaults);
-        dom.managerStatusMsg.textContent = "Dikembalikan ke default & tersinkron.";
+        await syncLinksToFirestore(defaults, { isRefresh: false });
+        dom.managerStatusMsg.textContent = "Dikembalikan ke default & tersinkron ke semua perangkat.";
       } catch (err) {
         console.error("Gagal reset di Firestore:", err);
         dom.managerStatusMsg.textContent = "Dikembalikan ke default di perangkat ini.";
@@ -650,7 +779,6 @@
 
       const candidates = [];
 
-      // 1. Coba TikTok oEmbed API
       try {
         const oembedRes = await fetchWithTimeout(
           `https://www.tiktok.com/oembed?url=${encodeURIComponent(rawUrl)}`
@@ -668,7 +796,6 @@
         }
       } catch {}
 
-      // 2. Coba redirect / teks lewat proxy publik ringan bila CORS memblokir langsung
       const proxyEndpoints = [
         `https://api.allorigins.win/get?url=${encodeURIComponent(rawUrl)}`,
         `https://corsproxy.io/?${encodeURIComponent(rawUrl)}`,
@@ -1067,8 +1194,8 @@
 
     function reloadSideScreens(target) {
       const cacheBust = `${SIDE_SCREEN_URL}${SIDE_SCREEN_URL.includes("?") ? "&" : "?"}_r=${Date.now()}`;
-      if (target === "left") dom.iframeLeft.src = cacheBust;
-      if (target === "right") dom.iframeRight.src = cacheBust;
+      if (target === "left" || target === "all") dom.iframeLeft.src = cacheBust;
+      if (target === "right" || target === "all") dom.iframeRight.src = cacheBust;
     }
 
     function bindEvents() {
@@ -1087,6 +1214,8 @@
       dom.accessCodeInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") verifyAccessCode();
       });
+
+      dom.remoteRefreshAllBtn.addEventListener("click", triggerRemoteRefreshAllDevices);
 
       dom.addSingleLinkBtn.addEventListener("click", addSingleLinkToTextarea);
       dom.singleTiktokInput.addEventListener("keydown", (e) => {
@@ -1108,7 +1237,7 @@
       bindEvents();
       updateAutoplayButtonUI();
       const initialLinks = loadSavedLinks();
-      applyPlaylistLinks(initialLinks, { resetIndex: true });
+      applyPlaylistLinks(initialLinks, { resetIndex: true, forceAutoplay: true });
       subscribeToFirestorePlaylist();
     }
 
