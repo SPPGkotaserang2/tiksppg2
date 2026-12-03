@@ -98,15 +98,30 @@
       </div>
     </section>
 
-    <!-- ==================== LAYAR TENGAH (TIKTOK OTOMATIS) ==================== -->
+    <!-- ==================== LAYAR TENGAH (TIKTOK OTOMATIS + ADZAN) ==================== -->
     <section class="w-full h-full min-h-0 flex flex-col bg-surface-900 border border-surface-700/80 rounded-xl overflow-hidden">
       <div class="h-7 shrink-0 px-2 bg-surface-850 border-b border-surface-700/80 flex items-center justify-between gap-1.5">
-        <span
-          id="queue-indicator"
-          title="Klik 2x untuk kelola link TikTok"
-          class="text-[11px] font-mono text-slate-300 hover:text-accent-cyan cursor-pointer select-none px-1 py-0.5 rounded transition"
-        >0/0</span>
-        <div class="flex items-center gap-1">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span
+            id="queue-indicator"
+            title="Klik 2x untuk kelola link TikTok & Adzan"
+            class="text-[11px] font-mono text-slate-300 hover:text-accent-cyan cursor-pointer select-none px-1 py-0.5 rounded transition shrink-0"
+          >0/0</span>
+          <span
+            id="prayer-schedule-pill"
+            title="Jadwal Sholat Wilayah Serang (WIB)"
+            class="text-[10px] font-mono text-slate-400 truncate hidden sm:inline"
+          >Serang</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            id="force-sound-btn"
+            type="button"
+            title="Paksa Aktifkan Suara Video"
+            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition cursor-pointer"
+          >
+            🔊 Aktifkan Suara
+          </button>
           <span
             id="sync-toast-badge"
             class="hidden text-[10px] font-medium px-1.5 py-0.5 rounded bg-accent-cyan/15 text-accent-cyan border border-accent-cyan/30"
@@ -132,6 +147,38 @@
 
       <div class="relative flex-1 min-h-0 w-full bg-surface-950 flex items-center justify-center overflow-hidden">
         <div id="tiktok-player-host" class="w-full h-full flex items-center justify-center"></div>
+
+        <!-- Banner Paksa Izinkan Suara Jika Browser Menahan Audio Autoplay -->
+        <button
+          id="audio-unlock-pill"
+          type="button"
+          class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-15 px-3 py-1.5 rounded-full bg-accent-emerald text-surface-950 text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer hover:bg-emerald-300 transition"
+        >
+          <span>🔊 Ketuk untuk Paksa Suara Video Aktif</span>
+        </button>
+
+        <!-- Overlay Putar Adzan Saat Waktu Sholat -->
+        <div
+          id="adzan-player-overlay"
+          class="hidden absolute inset-0 bg-surface-950 z-20 flex flex-col"
+        >
+          <div class="h-8 shrink-0 px-2.5 bg-accent-emerald/15 border-b border-accent-emerald/30 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-accent-emerald animate-pulse shrink-0"></span>
+              <span id="adzan-banner-title" class="text-[11px] font-semibold text-accent-emerald truncate">
+                Adzan • Serang
+              </span>
+            </div>
+            <button
+              id="close-adzan-btn"
+              type="button"
+              class="px-2 py-0.5 rounded bg-surface-800 hover:bg-surface-700 text-[10px] font-semibold text-slate-200 border border-surface-600 transition cursor-pointer shrink-0"
+            >
+              Selesai / Lanjut
+            </button>
+          </div>
+          <div id="adzan-youtube-host" class="flex-1 min-h-0 w-full bg-black flex items-center justify-center"></div>
+        </div>
 
         <div
           id="tiktok-fallback-overlay"
@@ -229,7 +276,7 @@
     </section>
   </main>
 
-  <!-- ==================== MODAL KODE AKSES & UPLOAD LINK TIKTOK ==================== -->
+  <!-- ==================== MODAL KODE AKSES & KELOLA TIKTOK / ADZAN ==================== -->
   <div
     id="access-modal"
     class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
@@ -268,10 +315,10 @@
 
     <div
       id="tiktok-manager-step"
-      class="hidden w-full max-w-md bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3 max-h-[88vh] flex flex-col"
+      class="hidden w-full max-w-lg bg-surface-900 border border-surface-700 rounded-xl p-4 shadow-2xl space-y-3 max-h-[90vh] flex flex-col"
     >
       <div class="flex items-center justify-between shrink-0 gap-2">
-        <h2 class="text-sm font-semibold text-white">Link Video TikTok</h2>
+        <h2 class="text-sm font-semibold text-white">Panel Admin • Wilayah Serang</h2>
         <div class="flex items-center gap-1.5">
           <button
             id="remote-refresh-all-btn"
@@ -294,32 +341,63 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <input
-          id="single-tiktok-input"
-          type="text"
-          placeholder="Tempel link penuh, vt.tiktok.com, atau ID..."
-          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-xs text-white"
-        />
+      <!-- Tab Pemisah Upload TikTok vs Adzan YouTube -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-lg bg-surface-950 border border-surface-800 shrink-0">
         <button
-          id="add-single-link-btn"
+          id="tab-tiktok-btn"
           type="button"
-          class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-600 text-xs font-semibold text-accent-cyan transition cursor-pointer shrink-0"
+          class="py-1.5 px-2 rounded-md text-xs font-semibold bg-accent-cyan text-surface-950 transition cursor-pointer"
         >
-          + Tambah
+          Upload Video TikTok
+        </button>
+        <button
+          id="tab-adzan-btn"
+          type="button"
+          class="py-1.5 px-2 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+        >
+          Upload Adzan YouTube
         </button>
       </div>
 
-      <div class="space-y-1 shrink-0">
-        <label for="bulk-tiktok-textarea" class="block text-[11px] text-slate-400">
-          Daftar / Upload Link (1 link per baris)
-        </label>
-        <textarea
-          id="bulk-tiktok-textarea"
-          rows="5"
-          placeholder="https://www.tiktok.com/@akun/video/...&#10;https://vt.tiktok.com/..."
-          class="w-full p-2.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-[11px] font-mono text-slate-200 resize-y"
-        ></textarea>
+      <!-- Konten Tab TikTok -->
+      <div id="admin-tiktok-panel" class="space-y-2.5 overflow-y-auto pr-0.5">
+        <div class="flex items-center gap-1.5">
+          <input
+            id="single-tiktok-input"
+            type="text"
+            placeholder="Tempel link penuh, vt.tiktok.com, atau ID..."
+            class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-xs text-white"
+          />
+          <button
+            id="add-single-link-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-600 text-xs font-semibold text-accent-cyan transition cursor-pointer shrink-0"
+          >
+            + Tambah
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <label for="bulk-tiktok-textarea" class="block text-[11px] text-slate-400">
+            Daftar / Upload Link TikTok (1 link per baris)
+          </label>
+          <textarea
+            id="bulk-tiktok-textarea"
+            rows="5"
+            placeholder="https://www.tiktok.com/@akun/video/...&#10;https://vt.tiktok.com/..."
+            class="w-full p-2.5 rounded-lg bg-surface-950 border border-surface-700 focus:border-accent-cyan focus:outline-none text-[11px] font-mono text-slate-200 resize-y"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Konten Tab Adzan YouTube per Waktu Sholat -->
+      <div id="admin-adzan-panel" class="hidden space-y-2 overflow-y-auto pr-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-400 bg-surface-950/80 px-2.5 py-1.5 rounded-lg border border-surface-800">
+          <span>Lokasi: <strong class="text-slate-200">Kota Serang (WIB)</strong></span>
+          <span id="admin-prayer-times-summary" class="font-mono text-[10px] text-accent-cyan"></span>
+        </div>
+
+        <div id="adzan-prayer-rows" class="space-y-2"></div>
       </div>
 
       <p id="manager-status-msg" class="hidden text-[11px] text-accent-emerald shrink-0"></p>
@@ -379,12 +457,41 @@
       "https://www.tiktok.com/@sppgserang_/video/7677480832155651336?is_from_webapp=1&sender_device=pc&web_id=7669751230885971463",
     ];
 
+    // Jadwal sholat wilayah Kota Serang (3 Desember 2026)
+    const DEFAULT_SERANG_PRAYER_TIMES = {
+      subuh: "04:09",
+      dzuhur: "11:49",
+      ashar: "15:13",
+      maghrib: "18:02",
+      isya: "19:17",
+    };
+
+    // Link YouTube Adzan berbeda untuk tiap waktu sholat (mendukung embed penuh)
+    const DEFAULT_ADZAN_YOUTUBE_LINKS = {
+      subuh: "https://www.youtube.com/watch?v=feA64wXhbjo",
+      dzuhur: "https://www.youtube.com/watch?v=mU-c_2L-fG0",
+      ashar: "https://www.youtube.com/watch?v=8rE1B6wF1bU",
+      maghrib: "https://www.youtube.com/watch?v=6m9oB9yJ8C4",
+      isya: "https://www.youtube.com/watch?v=2K_S6G-b_rI",
+    };
+
+    const PRAYER_LABELS = [
+      { key: "subuh", label: "Subuh" },
+      { key: "dzuhur", label: "Dzuhur" },
+      { key: "ashar", label: "Ashar" },
+      { key: "maghrib", label: "Maghrib" },
+      { key: "isya", label: "Isya" },
+    ];
+
     const STORAGE_KEY_TIKTOK_LINKS = "three_screen_tiktok_links_v1";
     const STORAGE_KEY_SAVED_INDEX = "three_screen_saved_index_v1";
+    const STORAGE_KEY_ADZAN_LINKS = "three_screen_adzan_youtube_v2";
+    const STORAGE_KEY_PRAYER_TIMES = "three_screen_serang_prayer_times_v2";
     const SESSION_KEY_HANDLED_RELOAD = "three_screen_handled_reload_nonce";
     const ACCESS_CODE = "0710123";
     const SIDE_SCREEN_URL = "https://menumbg-cyan.vercel.app/";
     const FALLBACK_DURATION_SEC = 20;
+    const ADZAN_FALLBACK_TIMEOUT_MS = 5 * 60 * 1000;
     const DEVICE_ID = `dev_${Math.random().toString(36).slice(2, 10)}`;
 
     const playerState = {
@@ -401,19 +508,35 @@
       loadTimeoutId: null,
       fallbackAdvanceId: null,
       currentIframe: null,
+      adzanIframe: null,
       lastPlaySessionId: null,
       lastForceReloadNonce: null,
       syncBadgeTimeoutId: null,
       isReloadingPage: false,
+      userInteracted: false,
+      unmutePulseId: null,
+      adzanLinks: { ...DEFAULT_ADZAN_YOUTUBE_LINKS },
+      prayerTimes: { ...DEFAULT_SERANG_PRAYER_TIMES },
+      activeAdzanPrayer: null,
+      adzanTimeoutId: null,
+      lastTriggeredPrayerKey: null,
+      activeAdminTab: "tiktok",
     };
 
     const resolvedUrlCache = new Map();
 
     const dom = {
       queueIndicator: document.getElementById("queue-indicator"),
+      prayerSchedulePill: document.getElementById("prayer-schedule-pill"),
+      forceSoundBtn: document.getElementById("force-sound-btn"),
+      audioUnlockPill: document.getElementById("audio-unlock-pill"),
       syncToastBadge: document.getElementById("sync-toast-badge"),
       openTiktokExternal: document.getElementById("open-tiktok-external"),
       playerHost: document.getElementById("tiktok-player-host"),
+      adzanPlayerOverlay: document.getElementById("adzan-player-overlay"),
+      adzanBannerTitle: document.getElementById("adzan-banner-title"),
+      adzanYoutubeHost: document.getElementById("adzan-youtube-host"),
+      closeAdzanBtn: document.getElementById("close-adzan-btn"),
       fallbackOverlay: document.getElementById("tiktok-fallback-overlay"),
       fallbackReasonText: document.getElementById("fallback-reason-text"),
       fallbackOpenLink: document.getElementById("fallback-open-link"),
@@ -438,6 +561,12 @@
       accessErrorMsg: document.getElementById("access-error-msg"),
       verifyCodeBtn: document.getElementById("verify-code-btn"),
       remoteRefreshAllBtn: document.getElementById("remote-refresh-all-btn"),
+      tabTiktokBtn: document.getElementById("tab-tiktok-btn"),
+      tabAdzanBtn: document.getElementById("tab-adzan-btn"),
+      adminTiktokPanel: document.getElementById("admin-tiktok-panel"),
+      adminAdzanPanel: document.getElementById("admin-adzan-panel"),
+      adminPrayerTimesSummary: document.getElementById("admin-prayer-times-summary"),
+      adzanPrayerRows: document.getElementById("adzan-prayer-rows"),
       singleTiktokInput: document.getElementById("single-tiktok-input"),
       addSingleLinkBtn: document.getElementById("add-single-link-btn"),
       bulkTiktokTextarea: document.getElementById("bulk-tiktok-textarea"),
@@ -465,6 +594,123 @@
       playerState.syncBadgeTimeoutId = setTimeout(() => {
         dom.syncToastBadge.classList.add("hidden");
       }, 2800);
+    }
+
+    // ==================== PAKSA SUARA AKTIF ====================
+    function sendUnmuteCommandToPlayers() {
+      // 1. Perintah Unmute untuk TikTok Player
+      const tiktokWin = playerState.currentIframe?.contentWindow;
+      if (tiktokWin) {
+        const tiktokPayloads = [
+          { "x-tiktok-player": true, type: "unmute" },
+          { "x-tiktok-player": true, type: "setMuted", value: false },
+          { "x-tiktok-player": true, type: "setVolume", value: 1 },
+          { event: "unmute", muted: false },
+          { type: "unmute", muted: false },
+        ];
+        for (const msg of tiktokPayloads) {
+          try {
+            tiktokWin.postMessage(msg, "*");
+            tiktokWin.postMessage(JSON.stringify(msg), "*");
+          } catch {}
+        }
+      }
+
+      // 2. Perintah Unmute & Volume 100 untuk YouTube Adzan Player
+      const ytWin = playerState.adzanIframe?.contentWindow;
+      if (ytWin) {
+        const ytCommands = [
+          { event: "command", func: "unMute", args: [] },
+          { event: "command", func: "setVolume", args: [100] },
+          { event: "command", func: "playVideo", args: [] },
+        ];
+        for (const cmd of ytCommands) {
+          try {
+            ytWin.postMessage(JSON.stringify(cmd), "*");
+          } catch {}
+        }
+      }
+    }
+
+    function startUnmutePulse() {
+      if (playerState.unmutePulseId) {
+        clearInterval(playerState.unmutePulseId);
+      }
+      let attempts = 0;
+      sendUnmuteCommandToPlayers();
+      playerState.unmutePulseId = setInterval(() => {
+        attempts += 1;
+        sendUnmuteCommandToPlayers();
+        if (attempts >= 8) {
+          clearInterval(playerState.unmutePulseId);
+          playerState.unmutePulseId = null;
+        }
+      }, 450);
+    }
+
+    function enforceActiveSound(fromUserGesture = false) {
+      if (fromUserGesture) {
+        playerState.userInteracted = true;
+      }
+
+      startUnmutePulse();
+
+      if (dom.audioUnlockPill) {
+        dom.audioUnlockPill.classList.toggle("hidden", playerState.userInteracted);
+      }
+
+      if (dom.forceSoundBtn) {
+        if (playerState.userInteracted) {
+          dom.forceSoundBtn.textContent = "🔊 Suara Aktif";
+          dom.forceSoundBtn.className =
+            "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-accent-emerald/20 text-accent-emerald border border-accent-emerald/40 transition cursor-pointer";
+        } else {
+          dom.forceSoundBtn.textContent = "🔊 Aktifkan Suara";
+          dom.forceSoundBtn.className =
+            "text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 transition cursor-pointer";
+        }
+      }
+    }
+
+    // ==================== WAKTU INDONESIA BARAT (SERANG) ====================
+    function getSerangWibNowParts() {
+      const now = new Date();
+      try {
+        const formatter = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+        const parts = formatter.formatToParts(now);
+        const map = {};
+        for (const p of parts) {
+          map[p.type] = p.value;
+        }
+        return {
+          yyyy: map.year,
+          mm: map.month,
+          dd: map.day,
+          hm: `${map.hour}:${map.minute}`,
+          dateKey: `${map.year}-${map.month}-${map.day}`,
+        };
+      } catch {
+        const yyyy = String(now.getFullYear());
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const hh = String(now.getHours()).padStart(2, "0");
+        const min = String(now.getMinutes()).padStart(2, "0");
+        return {
+          yyyy,
+          mm,
+          dd,
+          hm: `${hh}:${min}`,
+          dateKey: `${yyyy}-${mm}-${dd}`,
+        };
+      }
     }
 
     function getHandledReloadNonce() {
@@ -497,6 +743,289 @@
       } catch {
         return 0;
       }
+    }
+
+    function loadSavedAdzanLinks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ADZAN_LINKS);
+        if (!raw) return { ...DEFAULT_ADZAN_YOUTUBE_LINKS };
+        const parsed = JSON.parse(raw);
+        return {
+          subuh: typeof parsed?.subuh === "string" && parsed.subuh.trim() ? parsed.subuh.trim() : DEFAULT_ADZAN_YOUTUBE_LINKS.subuh,
+          dzuhur: typeof parsed?.dzuhur === "string" && parsed.dzuhur.trim() ? parsed.dzuhur.trim() : DEFAULT_ADZAN_YOUTUBE_LINKS.dzuhur,
+          ashar: typeof parsed?.ashar === "string" && parsed.ashar.trim() ? parsed.ashar.trim() : DEFAULT_ADZAN_YOUTUBE_LINKS.ashar,
+          maghrib: typeof parsed?.maghrib === "string" && parsed.maghrib.trim() ? parsed.maghrib.trim() : DEFAULT_ADZAN_YOUTUBE_LINKS.maghrib,
+          isya: typeof parsed?.isya === "string" && parsed.isya.trim() ? parsed.isya.trim() : DEFAULT_ADZAN_YOUTUBE_LINKS.isya,
+        };
+      } catch {
+        return { ...DEFAULT_ADZAN_YOUTUBE_LINKS };
+      }
+    }
+
+    function saveAdzanLinksToStorage(adzanObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY_ADZAN_LINKS, JSON.stringify(adzanObj));
+      } catch {}
+    }
+
+    function loadSavedPrayerTimes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PRAYER_TIMES);
+        if (!raw) return { ...DEFAULT_SERANG_PRAYER_TIMES };
+        const parsed = JSON.parse(raw);
+        return {
+          subuh: parsed?.subuh || DEFAULT_SERANG_PRAYER_TIMES.subuh,
+          dzuhur: parsed?.dzuhur || DEFAULT_SERANG_PRAYER_TIMES.dzuhur,
+          ashar: parsed?.ashar || DEFAULT_SERANG_PRAYER_TIMES.ashar,
+          maghrib: parsed?.maghrib || DEFAULT_SERANG_PRAYER_TIMES.maghrib,
+          isya: parsed?.isya || DEFAULT_SERANG_PRAYER_TIMES.isya,
+        };
+      } catch {
+        return { ...DEFAULT_SERANG_PRAYER_TIMES };
+      }
+    }
+
+    function savePrayerTimesToStorage(timesObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY_PRAYER_TIMES, JSON.stringify(timesObj));
+      } catch {}
+    }
+
+    function updatePrayerScheduleDisplay() {
+      const pt = playerState.prayerTimes;
+      const summary = `Subuh ${pt.subuh} • Dzuhur ${pt.dzuhur} • Ashar ${pt.ashar} • Maghrib ${pt.maghrib} • Isya ${pt.isya}`;
+      if (dom.prayerSchedulePill) {
+        dom.prayerSchedulePill.textContent = `Serang: ${pt.subuh} | ${pt.dzuhur} | ${pt.ashar} | ${pt.maghrib} | ${pt.isya}`;
+      }
+      if (dom.adminPrayerTimesSummary) {
+        dom.adminPrayerTimesSummary.textContent = summary;
+      }
+    }
+
+    async function fetchSerangPrayerScheduleToday() {
+      try {
+        const { yyyy, mm, dd } = getSerangWibNowParts();
+        // ID Kota Serang (Banten) di MyQuran API = 1106
+        const res = await fetchWithTimeout(`https://api.myquran.com/v2/sholat/jadwal/1106/${yyyy}/${mm}/${dd}`, {}, 4000);
+        if (!res.ok) return;
+        const json = await res.json();
+        const jadwal = json?.data?.jadwal;
+        if (jadwal?.subuh && jadwal?.dzuhur && jadwal?.ashar && jadwal?.maghrib && jadwal?.isya) {
+          playerState.prayerTimes = {
+            subuh: String(jadwal.subuh).slice(0, 5),
+            dzuhur: String(jadwal.dzuhur).slice(0, 5),
+            ashar: String(jadwal.ashar).slice(0, 5),
+            maghrib: String(jadwal.maghrib).slice(0, 5),
+            isya: String(jadwal.isya).slice(0, 5),
+          };
+          savePrayerTimesToStorage(playerState.prayerTimes);
+          updatePrayerScheduleDisplay();
+        }
+      } catch {}
+    }
+
+    // ==================== YOUTUBE ADZAN ====================
+    function extractYouTubeVideoId(input) {
+      if (typeof input !== "string") return null;
+      const trimmed = input.trim();
+      if (!trimmed) return null;
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/i,
+        /[?&]v=([a-zA-Z0-9_-]{11})/i,
+      ];
+      for (const pattern of patterns) {
+        const match = trimmed.match(pattern);
+        if (match && match[1]) return match[1];
+      }
+      return null;
+    }
+
+    function renderAdzanAdminInputs() {
+      if (!dom.adzanPrayerRows) return;
+      dom.adzanPrayerRows.innerHTML = "";
+
+      for (const p of PRAYER_LABELS) {
+        const timeStr = playerState.prayerTimes[p.key] || DEFAULT_SERANG_PRAYER_TIMES[p.key];
+        const linkVal = playerState.adzanLinks[p.key] || "";
+
+        const row = document.createElement("div");
+        row.className = "p-2 rounded-lg bg-surface-950 border border-surface-800 space-y-1.5";
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-white">${p.label} <span class="font-mono text-[11px] text-accent-cyan">(${timeStr} WIB)</span></span>
+            <button
+              type="button"
+              data-test-prayer="${p.key}"
+              class="px-2 py-0.5 rounded bg-accent-emerald/15 hover:bg-accent-emerald/25 text-accent-emerald border border-accent-emerald/30 text-[10px] font-semibold transition cursor-pointer"
+            >
+              ▶ Tes Adzan ${p.label}
+            </button>
+          </div>
+          <input
+            type="text"
+            data-adzan-key="${p.key}"
+            value="${linkVal.replace(/"/g, "&quot;")}"
+            placeholder="Tempel link YouTube Adzan ${p.label}..."
+            class="w-full px-2.5 py-1.5 rounded bg-surface-900 border border-surface-700 focus:border-accent-emerald focus:outline-none text-[11px] font-mono text-slate-200"
+          />
+        `;
+        dom.adzanPrayerRows.appendChild(row);
+      }
+
+      dom.adzanPrayerRows.querySelectorAll("[data-test-prayer]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-test-prayer");
+          const inputEl = dom.adzanPrayerRows.querySelector(`[data-adzan-key="${key}"]`);
+          const candidateUrl = inputEl ? inputEl.value.trim() : playerState.adzanLinks[key];
+          if (candidateUrl) {
+            playerState.adzanLinks[key] = candidateUrl;
+            saveAdzanLinksToStorage(playerState.adzanLinks);
+          }
+          enforceActiveSound(true);
+          closeAccessModal();
+          playAdzanForPrayer(key);
+        });
+      });
+    }
+
+    function collectAdzanLinksFromInputs() {
+      const updated = { ...playerState.adzanLinks };
+      if (dom.adzanPrayerRows) {
+        dom.adzanPrayerRows.querySelectorAll("[data-adzan-key]").forEach((input) => {
+          const key = input.getAttribute("data-adzan-key");
+          if (key) {
+            updated[key] = input.value.trim() || DEFAULT_ADZAN_YOUTUBE_LINKS[key];
+          }
+        });
+      }
+      return updated;
+    }
+
+    function stopAdzanPlayback(resumeTikTok = true) {
+      if (playerState.adzanTimeoutId) {
+        clearTimeout(playerState.adzanTimeoutId);
+        playerState.adzanTimeoutId = null;
+      }
+      playerState.activeAdzanPrayer = null;
+      playerState.adzanIframe = null;
+
+      if (dom.adzanYoutubeHost) {
+        dom.adzanYoutubeHost.innerHTML = "";
+      }
+      if (dom.adzanPlayerOverlay) {
+        dom.adzanPlayerOverlay.classList.add("hidden");
+      }
+      if (resumeTikTok && playerState.autoNext && playerState.items.length > 0) {
+        startCountdownTimer(playerState.videoDurationSec);
+        startUnmutePulse();
+      }
+    }
+
+    function playAdzanForPrayer(prayerKey) {
+      const prayerMeta = PRAYER_LABELS.find((x) => x.key === prayerKey) || { key: prayerKey, label: prayerKey };
+      const rawLink = playerState.adzanLinks[prayerKey] || DEFAULT_ADZAN_YOUTUBE_LINKS[prayerKey];
+      const videoId = extractYouTubeVideoId(rawLink);
+      const timeStr = playerState.prayerTimes[prayerKey] || "";
+
+      stopAdzanPlayback(false);
+      if (playerState.intervalId) {
+        clearInterval(playerState.intervalId);
+        playerState.intervalId = null;
+      }
+
+      playerState.activeAdzanPrayer = prayerKey;
+      if (dom.adzanBannerTitle) {
+        dom.adzanBannerTitle.textContent = `Adzan ${prayerMeta.label} (${timeStr} WIB) • Serang`;
+      }
+
+      if (dom.adzanYoutubeHost) {
+        dom.adzanYoutubeHost.innerHTML = "";
+
+        if (videoId) {
+          const originParam =
+            window.location.origin && window.location.origin !== "null"
+              ? `&origin=${encodeURIComponent(window.location.origin)}`
+              : "";
+          const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&controls=1&rel=0&playsinline=1&enablejsapi=1${originParam}`;
+
+          const ytIframe = document.createElement("iframe");
+          ytIframe.src = embedUrl;
+          ytIframe.title = `Adzan ${prayerMeta.label}`;
+          ytIframe.className = "w-full h-full border-0";
+          ytIframe.allow =
+            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+          ytIframe.setAttribute("allowfullscreen", "true");
+          ytIframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+
+          ytIframe.addEventListener("load", () => {
+            try {
+              // Subscribe event state YouTube agar tahu kapan adzan selesai
+              ytIframe.contentWindow?.postMessage(
+                JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+                "*"
+              );
+            } catch {}
+            startUnmutePulse();
+          });
+
+          playerState.adzanIframe = ytIframe;
+          dom.adzanYoutubeHost.appendChild(ytIframe);
+        } else {
+          dom.adzanYoutubeHost.innerHTML = `
+            <div class="p-4 text-center space-y-2">
+              <p class="text-xs text-rose-400">Link YouTube Adzan ${prayerMeta.label} belum valid.</p>
+              <a href="${rawLink || "https://www.youtube.com"}" target="_blank" rel="noopener noreferrer" class="inline-block px-3 py-1.5 rounded bg-accent-pink text-white text-xs font-semibold">
+                Buka di YouTube
+              </a>
+            </div>
+          `;
+        }
+      }
+
+      if (dom.adzanPlayerOverlay) {
+        dom.adzanPlayerOverlay.classList.remove("hidden");
+      }
+
+      playerState.adzanTimeoutId = setTimeout(() => {
+        stopAdzanPlayback(true);
+      }, ADZAN_FALLBACK_TIMEOUT_MS);
+    }
+
+    function checkPrayerTimeSchedule() {
+      if (playerState.activeAdzanPrayer) return;
+      const { hm: currentHm, dateKey } = getSerangWibNowParts();
+
+      for (const p of PRAYER_LABELS) {
+        const targetHm = playerState.prayerTimes[p.key];
+        const triggerId = `${dateKey}_${p.key}_${targetHm}`;
+        if (targetHm === currentHm && playerState.lastTriggeredPrayerKey !== triggerId) {
+          playerState.lastTriggeredPrayerKey = triggerId;
+          playAdzanForPrayer(p.key);
+          break;
+        }
+      }
+    }
+
+    function setAdminTab(tabName) {
+      playerState.activeAdminTab = tabName;
+      const isAdzan = tabName === "adzan";
+
+      if (isAdzan) {
+        renderAdzanAdminInputs();
+      }
+
+      dom.adminTiktokPanel.classList.toggle("hidden", isAdzan);
+      dom.adminAdzanPanel.classList.toggle("hidden", !isAdzan);
+
+      dom.tabTiktokBtn.className = isAdzan
+        ? "py-1.5 px-2 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer"
+        : "py-1.5 px-2 rounded-md text-xs font-semibold bg-accent-cyan text-surface-950 transition cursor-pointer";
+
+      dom.tabAdzanBtn.className = isAdzan
+        ? "py-1.5 px-2 rounded-md text-xs font-semibold bg-accent-emerald text-surface-950 transition cursor-pointer"
+        : "py-1.5 px-2 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
     }
 
     function triggerFullBrowserReload(linksToCache = null, indexToCache = null) {
@@ -555,12 +1084,13 @@
       ]);
     }
 
-    async function syncLinksToFirestore(linksArray, { forceBrowserReload = false } = {}) {
+    async function syncLinksToFirestore(linksArray, { forceBrowserReload = false, adzanLinks = null } = {}) {
       const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       playerState.lastPlaySessionId = sessionId;
 
       const payload = {
         links: linksArray,
+        adzanYoutubeLinks: adzanLinks || playerState.adzanLinks,
         playSessionId: sessionId,
         forceAutoplay: true,
         updatedBy: DEVICE_ID,
@@ -600,7 +1130,6 @@
             : 0;
       const targetIndex = Math.min(baseIndex, maxIdx);
 
-      // Jika daftar video saat ini sudah identik dan indeks sama, biarkan player tetap jalan mulus
       const currentItem = playerState.items[targetIndex];
       const existingIframeSrc = playerState.currentIframe?.src || "";
       const isAlreadyPlayingSameVideo =
@@ -634,6 +1163,20 @@
           const remoteSessionId = data?.playSessionId || null;
           const remoteReloadNonce = data?.forcePageReloadNonce || null;
           const isInitiator = data?.reloadInitiator === DEVICE_ID;
+
+          if (data?.adzanYoutubeLinks && typeof data.adzanYoutubeLinks === "object") {
+            playerState.adzanLinks = {
+              subuh: data.adzanYoutubeLinks.subuh || playerState.adzanLinks.subuh,
+              dzuhur: data.adzanYoutubeLinks.dzuhur || playerState.adzanLinks.dzuhur,
+              ashar: data.adzanYoutubeLinks.ashar || playerState.adzanLinks.ashar,
+              maghrib: data.adzanYoutubeLinks.maghrib || playerState.adzanLinks.maghrib,
+              isya: data.adzanYoutubeLinks.isya || playerState.adzanLinks.isya,
+            };
+            saveAdzanLinksToStorage(playerState.adzanLinks);
+            if (!dom.tiktokManagerStep.classList.contains("hidden") && playerState.activeAdminTab === "adzan") {
+              renderAdzanAdminInputs();
+            }
+          }
 
           if (remoteReloadNonce) {
             const alreadyHandled = getHandledReloadNonce() === remoteReloadNonce;
@@ -703,6 +1246,8 @@
         dom.bulkTiktokTextarea.value = (currentLinks.length > 0 ? currentLinks : loadSavedLinks()).join("\n");
         dom.singleTiktokInput.value = "";
         dom.managerStatusMsg.classList.add("hidden");
+        updatePrayerScheduleDisplay();
+        setAdminTab("tiktok");
         setTimeout(() => dom.singleTiktokInput.focus(), 30);
       } else {
         dom.accessErrorMsg.classList.remove("hidden");
@@ -732,12 +1277,17 @@
         .filter(Boolean);
 
       const linksToSave = lines.length > 0 ? lines : [...DEFAULT_TIKTOK_LINKS];
+      const adzanToSave = collectAdzanLinksFromInputs();
+
+      playerState.adzanLinks = adzanToSave;
+      saveAdzanLinksToStorage(adzanToSave);
+
       dom.bulkTiktokTextarea.value = linksToSave.join("\n");
       applyPlaylistLinks(linksToSave, { keepCurrentIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(linksToSave, { forceBrowserReload: false });
-        showManagerStatus(`Tersimpan & lanjut antrean (${linksToSave.length} video).`);
+        await syncLinksToFirestore(linksToSave, { forceBrowserReload: false, adzanLinks: adzanToSave });
+        showManagerStatus(`Tersimpan & tersinkron (${linksToSave.length} TikTok + Adzan YouTube).`);
       } catch (err) {
         console.error("Gagal simpan ke Firestore:", err);
         showManagerStatus("Tersimpan lokal. Gagal sinkron ke Firestore (cek koneksi/rules).", true);
@@ -762,9 +1312,11 @@
           latestLinks = serverLinks.length > 0 ? serverLinks : loadSavedLinks();
         }
 
+        const latestAdzan = collectAdzanLinksFromInputs();
+        saveAdzanLinksToStorage(latestAdzan);
         saveLinksToLocalStorage(latestLinks);
         saveCurrentIndexToStorage(playerState.currentIndex);
-        await syncLinksToFirestore(latestLinks, { forceBrowserReload: true });
+        await syncLinksToFirestore(latestLinks, { forceBrowserReload: true, adzanLinks: latestAdzan });
 
         showManagerStatus("Perintah refresh terkirim ke semua perangkat. Memuat ulang...");
         setTimeout(() => {
@@ -781,11 +1333,18 @@
 
     async function resetLinksToDefault() {
       const defaults = [...DEFAULT_TIKTOK_LINKS];
+      const defaultAdzan = { ...DEFAULT_ADZAN_YOUTUBE_LINKS };
+
+      playerState.adzanLinks = defaultAdzan;
+      saveAdzanLinksToStorage(defaultAdzan);
       dom.bulkTiktokTextarea.value = defaults.join("\n");
+      if (playerState.activeAdminTab === "adzan") {
+        renderAdzanAdminInputs();
+      }
       applyPlaylistLinks(defaults, { keepCurrentIndex: true, forceAutoplay: true });
 
       try {
-        await syncLinksToFirestore(defaults, { forceBrowserReload: false });
+        await syncLinksToFirestore(defaults, { forceBrowserReload: false, adzanLinks: defaultAdzan });
         showManagerStatus("Dikembalikan ke default & tersinkron.");
       } catch (err) {
         console.error("Gagal reset di Firestore:", err);
@@ -825,7 +1384,7 @@
         videoId: videoId || null,
         valid,
         primaryEmbedUrl: valid
-          ? `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&loop=0`
+          ? `https://www.tiktok.com/player/v1/${videoId}?autoplay=1&loop=0&muted=0&mute=0`
           : "",
         fallbackEmbedUrl: valid
           ? `https://www.tiktok.com/embed/v2/${videoId}`
@@ -1003,12 +1562,13 @@
 
       updateTimerUI();
 
-      if (!playerState.autoNext || playerState.items.length <= 1) {
+      if (!playerState.autoNext || playerState.items.length <= 1 || playerState.activeAdzanPrayer) {
         return;
       }
 
       const tickMs = 250;
       playerState.intervalId = setInterval(() => {
+        if (playerState.activeAdzanPrayer) return;
         playerState.remainingSec -= tickMs / 1000;
         updateTimerUI();
 
@@ -1026,7 +1586,30 @@
     }
 
     function handlePlayerMessage(event) {
-      if (!event || typeof event.origin !== "string" || !event.origin.includes("tiktok.com")) {
+      if (!event || typeof event.origin !== "string") return;
+
+      // 1. Tangkap event selesai dari YouTube Adzan Player
+      if (event.origin.includes("youtube.com") || event.origin.includes("youtube-nocookie.com")) {
+        let ytData = event.data;
+        if (typeof ytData === "string") {
+          try {
+            ytData = JSON.parse(ytData);
+          } catch {
+            return;
+          }
+        }
+        if (ytData && typeof ytData === "object") {
+          // playerState === 0 berarti video YouTube selesai (ENDED)
+          const stateVal = ytData?.info?.playerState ?? ytData?.playerState;
+          if (stateVal === 0 && playerState.activeAdzanPrayer) {
+            stopAdzanPlayback(true);
+          }
+        }
+        return;
+      }
+
+      // 2. Tangkap event dari TikTok Player
+      if (!event.origin.includes("tiktok.com")) {
         return;
       }
 
@@ -1073,6 +1656,12 @@
       const currentSec = normalizeSeconds(rawCurrentTime);
 
       const eventName = String(data.type || data.event || data.name || "").toLowerCase();
+
+      // Jika TikTok melaporkan status mute, paksa unmute kembali
+      if (payload.muted === true || data.muted === true) {
+        sendUnmuteCommandToPlayers();
+      }
+
       const isEndedEvent =
         eventName.includes("ended") ||
         eventName.includes("finish") ||
@@ -1140,7 +1729,7 @@
         iframe.title = `Video ${normalizedIndex + 1}`;
         iframe.className = "tiktok-clean-frame border-0 bg-surface-950";
         iframe.allow =
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
         iframe.setAttribute("allowfullscreen", "true");
         iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
         playerState.currentIframe = iframe;
@@ -1161,6 +1750,7 @@
             iframe.contentWindow?.postMessage(JSON.stringify({ type: "getDuration" }), "*");
           } catch {}
 
+          startUnmutePulse();
           startCountdownTimer(null);
         });
 
@@ -1273,6 +1863,34 @@
 
     function bindEvents() {
       window.addEventListener("message", handlePlayerMessage);
+
+      // Paksa aktifkan suara saat ada interaksi pengguna pertama kali di halaman
+      ["pointerdown", "keydown", "click"].forEach((evtName) => {
+        window.addEventListener(
+          evtName,
+          () => {
+            if (!playerState.userInteracted) {
+              enforceActiveSound(true);
+            } else {
+              sendUnmuteCommandToPlayers();
+            }
+          },
+          { passive: true }
+        );
+      });
+
+      dom.forceSoundBtn.addEventListener("click", () => {
+        enforceActiveSound(true);
+      });
+
+      dom.audioUnlockPill.addEventListener("click", () => {
+        enforceActiveSound(true);
+      });
+
+      dom.closeAdzanBtn.addEventListener("click", () => {
+        stopAdzanPlayback(true);
+      });
+
       dom.nextBtn.addEventListener("click", goToNextVideo);
       dom.prevBtn.addEventListener("click", goToPrevVideo);
       dom.fallbackNextBtn.addEventListener("click", goToNextVideo);
@@ -1287,6 +1905,9 @@
       dom.accessCodeInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") verifyAccessCode();
       });
+
+      dom.tabTiktokBtn.addEventListener("click", () => setAdminTab("tiktok"));
+      dom.tabAdzanBtn.addEventListener("click", () => setAdminTab("adzan"));
 
       dom.remoteRefreshAllBtn.addEventListener("click", triggerRemoteRefreshAllDevices);
 
@@ -1309,6 +1930,13 @@
     function init() {
       bindEvents();
       updateAutoplayButtonUI();
+      enforceActiveSound(false);
+
+      playerState.adzanLinks = loadSavedAdzanLinks();
+      playerState.prayerTimes = loadSavedPrayerTimes();
+      updatePrayerScheduleDisplay();
+      fetchSerangPrayerScheduleToday();
+
       const initialLinks = loadSavedLinks();
       const initialIndex = loadSavedIndex();
       applyPlaylistLinks(initialLinks, {
@@ -1317,6 +1945,9 @@
         preferredIndex: initialIndex,
       });
       subscribeToFirestorePlaylist();
+
+      checkPrayerTimeSchedule();
+      setInterval(checkPrayerTimeSchedule, 5000);
     }
 
     if (document.readyState === "loading") {
