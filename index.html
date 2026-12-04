@@ -475,13 +475,13 @@
           <button
             id="remote-refresh-all-btn"
             type="button"
-            title="Refresh halaman menumbg-six.vercel.app"
+            title="Refresh layar menu di semua perangkat tanpa mengalihkan halaman"
             class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-cyan/15 hover:bg-accent-cyan/25 text-accent-cyan border border-accent-cyan/40 text-[11px] font-semibold transition cursor-pointer"
           >
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
-            <span>Refresh menumbg-six</span>
+            <span>Refresh Menu</span>
           </button>
           <button
             id="close-manager-btn"
@@ -655,10 +655,9 @@
     const STORAGE_KEY_ADZAN_LINKS = "three_screen_adzan_youtube_v2";
     const STORAGE_KEY_MEDIA_LINKS = "three_screen_scheduled_media_v2";
     const STORAGE_KEY_PRAYER_TIMES = "three_screen_serang_prayer_times_v2";
-    const SESSION_KEY_HANDLED_RELOAD = "three_screen_handled_reload_nonce";
+    const SESSION_KEY_HANDLED_RELOAD = "three_screen_handled_menu_reload_nonce";
     const ACCESS_CODE = "0710123";
     const SIDE_SCREEN_URL = "https://menumbg-cyan.vercel.app/";
-    const REFRESH_TARGET_WEB_URL = "https://menumbg-six.vercel.app/";
     const FALLBACK_DURATION_SEC = 20;
     const OVERLAY_FALLBACK_TIMEOUT_MS = 30 * 60 * 1000;
     const DEVICE_ID = `dev_${Math.random().toString(36).slice(2, 10)}`;
@@ -686,7 +685,6 @@
       lastPlaySessionId: null,
       lastForceReloadNonce: null,
       syncBadgeTimeoutId: null,
-      isReloadingPage: false,
       userInteracted: false,
       unmutePulseId: null,
       adzanLinks: { ...DEFAULT_ADZAN_YOUTUBE_LINKS },
@@ -2294,36 +2292,14 @@
         : "py-1.5 px-2 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition cursor-pointer";
     }
 
-    function isTargetRefreshWebUrl() {
-      try {
-        const currentHref = window.location.href || "";
-        const targetObj = new URL(REFRESH_TARGET_WEB_URL);
-        const currentObj = new URL(currentHref);
-        return currentObj.origin === targetObj.origin;
-      } catch {
-        return false;
+    function reloadAllMenuScreens() {
+      const ts = Date.now();
+      const sep = SIDE_SCREEN_URL.includes("?") ? "&" : "?";
+      if (dom.iframeLeft) {
+        dom.iframeLeft.src = `${SIDE_SCREEN_URL}${sep}_r=${ts}_L`;
       }
-    }
-
-    function triggerFullBrowserReload(linksToCache = null, indexToCache = null) {
-      if (playerState.isReloadingPage) return;
-      playerState.isReloadingPage = true;
-      clearAllTimers();
-      clearQuizTimers();
-
-      if (Array.isArray(linksToCache) && linksToCache.length > 0) {
-        saveLinksToLocalStorage(linksToCache);
-      }
-      if (typeof indexToCache === "number" && indexToCache >= 0) {
-        saveCurrentIndexToStorage(indexToCache);
-      } else {
-        saveCurrentIndexToStorage(playerState.currentIndex);
-      }
-
-      if (isTargetRefreshWebUrl()) {
-        window.location.reload();
-      } else {
-        window.location.replace(REFRESH_TARGET_WEB_URL);
+      if (dom.iframeRight) {
+        dom.iframeRight.src = `${SIDE_SCREEN_URL}${sep}_r=${ts}_R`;
       }
     }
 
@@ -2368,7 +2344,7 @@
 
     async function syncLinksToFirestore(
       linksArray,
-      { forceBrowserReload = false, adzanLinks = null, mediaLinks = null } = {}
+      { forceMenuReload = false, adzanLinks = null, mediaLinks = null } = {}
     ) {
       const sessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       playerState.lastPlaySessionId = sessionId;
@@ -2383,13 +2359,12 @@
         updatedAt: serverTimestamp(),
       };
 
-      if (forceBrowserReload) {
+      if (forceMenuReload) {
         const reloadNonce = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
         playerState.lastForceReloadNonce = reloadNonce;
         setHandledReloadNonce(reloadNonce);
-        payload.forcePageReloadNonce = reloadNonce;
+        payload.forceMenuReloadNonce = reloadNonce;
         payload.reloadInitiator = DEVICE_ID;
-        payload.refreshTargetUrl = REFRESH_TARGET_WEB_URL;
       }
 
       await writeDocWithTimeout(payload);
@@ -2448,7 +2423,7 @@
           const data = snapshot.data();
           const remoteLinks = sanitizeLinks(data?.links);
           const remoteSessionId = data?.playSessionId || null;
-          const remoteReloadNonce = data?.forcePageReloadNonce || null;
+          const remoteMenuReloadNonce = data?.forceMenuReloadNonce || null;
           const isInitiator = data?.reloadInitiator === DEVICE_ID;
 
           if (data?.adzanYoutubeLinks && typeof data.adzanYoutubeLinks === "object") {
@@ -2480,16 +2455,18 @@
             renderAdzanAdminInputs();
           }
 
-          if (remoteReloadNonce) {
-            const alreadyHandled = getHandledReloadNonce() === remoteReloadNonce;
-            playerState.lastForceReloadNonce = remoteReloadNonce;
+          // Hanya refresh iframe menu (kiri & kanan), TIDAK mengalihkan URL browser dan TIDAK me-reload halaman utama
+          if (remoteMenuReloadNonce) {
+            const alreadyHandled = getHandledReloadNonce() === remoteMenuReloadNonce;
+            playerState.lastForceReloadNonce = remoteMenuReloadNonce;
 
-            if (!alreadyHandled && !isInitiator && isTargetRefreshWebUrl()) {
-              setHandledReloadNonce(remoteReloadNonce);
-              triggerFullBrowserReload(remoteLinks, playerState.currentIndex);
-              return;
+            if (!alreadyHandled && !isInitiator) {
+              setHandledReloadNonce(remoteMenuReloadNonce);
+              reloadAllMenuScreens();
+              showSyncBadge("Menu Di-refresh");
+            } else {
+              setHandledReloadNonce(remoteMenuReloadNonce);
             }
-            setHandledReloadNonce(remoteReloadNonce);
           }
 
           const isNewSession =
@@ -2592,7 +2569,7 @@
 
       try {
         await syncLinksToFirestore(linksToSave, {
-          forceBrowserReload: false,
+          forceMenuReload: false,
           adzanLinks: adzanToSave,
           mediaLinks: mediaToSave,
         });
@@ -2604,7 +2581,7 @@
       setTimeout(() => closeAccessModal(), 550);
     }
 
-    async function triggerRemoteRefreshAllDevices() {
+    async function triggerRemoteRefreshMenuAllDevices() {
       dom.remoteRefreshAllBtn.disabled = true;
       dom.remoteRefreshAllBtn.classList.add("opacity-60");
 
@@ -2627,22 +2604,24 @@
         saveMediaLinksToStorage(latestMedia);
         saveLinksToLocalStorage(latestLinks);
         saveCurrentIndexToStorage(playerState.currentIndex);
+
+        // Langsung refresh kedua layar menu di perangkat ini tanpa mengalihkan halaman
+        reloadAllMenuScreens();
+
         await syncLinksToFirestore(latestLinks, {
-          forceBrowserReload: true,
+          forceMenuReload: true,
           adzanLinks: latestAdzan,
           mediaLinks: latestMedia,
         });
 
-        showManagerStatus(`Perintah refresh terkirim khusus untuk ${REFRESH_TARGET_WEB_URL}...`);
-        setTimeout(() => {
-          triggerFullBrowserReload(latestLinks, playerState.currentIndex);
-        }, 250);
+        showManagerStatus("Layar menu di-refresh & tersinkron ke semua perangkat.");
       } catch (err) {
-        console.error("Gagal menyinkronkan refresh ke server:", err);
+        console.error("Gagal menyinkronkan refresh menu ke server:", err);
+        const reason = err?.code ? ` (${err.code})` : "";
+        showManagerStatus(`Menu lokal di-refresh, namun gagal sinkron ke server${reason}.`, true);
+      } finally {
         dom.remoteRefreshAllBtn.disabled = false;
         dom.remoteRefreshAllBtn.classList.remove("opacity-60");
-        const reason = err?.code ? ` (${err.code})` : "";
-        showManagerStatus(`Gagal menyinkronkan refresh ke server${reason}. Cek koneksi & Firestore Rules.`, true);
       }
     }
 
@@ -2663,7 +2642,7 @@
 
       try {
         await syncLinksToFirestore(defaults, {
-          forceBrowserReload: false,
+          forceMenuReload: false,
           adzanLinks: defaultAdzan,
           mediaLinks: defaultMedia,
         });
@@ -3281,7 +3260,7 @@
       dom.tabTiktokBtn.addEventListener("click", () => setAdminTab("tiktok"));
       dom.tabAdzanBtn.addEventListener("click", () => setAdminTab("adzan"));
 
-      dom.remoteRefreshAllBtn.addEventListener("click", triggerRemoteRefreshAllDevices);
+      dom.remoteRefreshAllBtn.addEventListener("click", triggerRemoteRefreshMenuAllDevices);
 
       dom.addSingleLinkBtn.addEventListener("click", addSingleLinkToTextarea);
       dom.singleTiktokInput.addEventListener("keydown", (e) => {
