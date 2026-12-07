@@ -2202,7 +2202,7 @@
       const timeStr = playerState.prayerTimes[prayerKey] || "";
       openYouTubeOneScreenOverlay({
         modeKey: "adzan",
-        titleText: `Adzan ${prayerMeta.label} (${timeStr} WIB) • 1 Layar`,
+        titleText: `Adzan ${prayerMeta.label} (${timeStr} WIB) • `,
         rawLink,
       });
     }
@@ -2212,7 +2212,7 @@
       const rawLink = playerState.mediaLinks[mediaKey] || DEFAULT_SCHEDULED_MEDIA_LINKS[mediaKey];
       openYouTubeOneScreenOverlay({
         modeKey: mediaKey,
-        titleText: `${meta.label} • 1 Layar`,
+        titleText: `${meta.label} • `,
         rawLink,
       });
     }
